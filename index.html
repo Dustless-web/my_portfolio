@@ -3,235 +3,276 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Avinash Sangisetti | AI Engineer</title>
-    <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Syncopate:wght@400;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <title>Avinash Sangisetti — AI Engineer &amp; Full Stack Developer</title>
+    <meta name="description" content="Avinash Sangisetti — AI Engineer and Full Stack Developer in Bengaluru, India.">
+    <link rel="canonical" href="https://avinashs.vercel.app/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Avinash Sangisetti — AI Engineer & Full Stack Developer">
+    <meta property="og:description" content="AI Engineer and Full Stack Developer in Bengaluru, India.">
+    <meta name="theme-color" content="#090909">
 
-    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090909'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-size='16' font-weight='700' fill='%23eeeeec'%3EA%3C/text%3E%3C/svg%3E">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <script>
+        try {
+            if (localStorage.getItem('theme') === 'inverted') document.documentElement.classList.add('inverted');
+            var savedAccent = localStorage.getItem('accentColor');
+            if (savedAccent) document.documentElement.style.setProperty('--accent', savedAccent);
+        } catch (_) {}
+    </script>
 </head>
 <body>
 
-    <div id="cursor">
-        <div class="cursor-dot"></div>
-        <div class="cursor-ring"></div>
-    </div>
+    <!-- QUIET AMBIENT ASCII FIELD + SUBTLE VIGNETTE OUTSIDE THE RECTANGLE -->
+    <canvas id="bg-ascii" aria-hidden="true"></canvas>
+    <div class="outer-vignette" aria-hidden="true"></div>
 
-    <div id="preloader">
-        <div class="loader-content">
-            <div class="loader-text">INITIALIZING CORE...</div>
-            <div class="loader-bar"><div class="bar-fill"></div></div>
-        </div>
-    </div>
+    <!-- CENTERED PORTFOLIO RECTANGLE -->
+    <div class="viewport" id="viewport">
+        <div class="frame" id="frame">
+            <div class="frame-sheen" aria-hidden="true"></div>
 
-    <div id="canvas-container"></div>
-    <div class="grain-overlay"></div>
-    <div class="scroll-progress"></div>
+            <!-- CLEAN TOP BAR -->
+            <header class="frame-top">
+                <button type="button" class="frame-brand" data-goto="overview">
+                    <span>Avinash Sangisetti</span>
+                </button>
 
-    <nav class="fixed-nav">
-        <div class="nav-inner">
-            <a href="#hero" class="logo magnetic" id="logo-link">AVINASH</a>
-            <div class="menu-btn magnetic" id="menu-toggle">MENU</div>
-        </div>
-    </nav>
+                <nav class="spatial-nav" role="tablist" aria-label="Portfolio rooms">
+                    <button type="button" class="snav-btn active" role="tab" aria-selected="true" data-view="overview">Overview</button>
+                    <button type="button" class="snav-btn" role="tab" aria-selected="false" data-view="projects">Projects</button>
+                    <button type="button" class="snav-btn" role="tab" aria-selected="false" data-view="activity">Activity</button>
+                    <button type="button" class="snav-btn" role="tab" aria-selected="false" data-view="background">Background</button>
+                    <button type="button" class="map-pill mono" id="map-toggle" aria-pressed="false" title="Zoom out to 2x2 map (Space)">
+                        <span class="minimap-icon" aria-hidden="true">
+                            <i class="mm-dot active" data-dot="overview"></i>
+                            <i class="mm-dot" data-dot="projects"></i>
+                            <i class="mm-dot" data-dot="activity"></i>
+                            <i class="mm-dot" data-dot="background"></i>
+                        </span>
+                        <span>Map</span>
+                    </button>
+                </nav>
 
-    <div class="menu-overlay" id="menu-overlay">
-        <button class="menu-x-btn magnetic" id="menu-close-x" aria-label="Close menu">✕</button>
-        <div class="menu-content-wrapper">
-            <div id="menu-3d-container"></div>
-            <div class="menu-links-container">
-                <div class="menu-links">
-                    <a href="#hero" class="m-link" data-index="0">01 / Home</a>
-                    <a href="#journey" class="m-link" data-index="1">02 / Journey</a>
-                    <a href="#work" class="m-link" data-index="2">03 / Work</a>
-                    <a href="resume.pdf" target="_blank" class="m-link" data-index="3">04 / Resume</a>
-                    <a href="#" class="m-link open-contact-btn" data-index="4">05 / Contact</a>
-                </div>
-            </div>
-        </div>
-        <div class="menu-footer">
-            <span>Bengaluru, IN</span>
-            <div class="menu-close magnetic" id="menu-close-btn">CLOSE</div>
-        </div>
-    </div>
-
-    <main id="smooth-wrapper">
-        
-        <section id="hero" class="hero-section">
-            <div class="container hero-container">
-                <div class="hero-content">
-                    <div class="hero-meta">
-                        <span>AI ENGINEER</span>
-                        <span>BENGALURU, INDIA</span>
-                    </div>
-                    <h1 class="scramble-text">Engineering <br> Intelligence.</h1>
-                    <p class="reveal-text delay-1">
-                        I am <strong>Avinash Sangisetti</strong>. A 20-year-old Computer Science Engineer from Bangalore. 
-                        I bridge the gap between theoretical AI models and production-grade distributed systems.
-                    </p>
-                    <div class="hero-cta reveal-text delay-2">
-                        <button class="btn-primary open-contact-btn magnetic">Initialize</button>
-                        <a href="resume.pdf" target="_blank" class="btn-text magnetic">View Credentials <i class="fas fa-arrow-right"></i></a>
-                    </div>
-                </div>
-                
-                <div class="hero-visual fade-in">
-                    <div class="glitch-wrapper">
-                        <div class="glitch-card">
-                            <div class="glitch-img" style="background-image: url('pfp.png')"></div>
-                            <div class="glitch-img" style="background-image: url('pfp.png')"></div>
-                            <div class="glitch-img" style="background-image: url('pfp.png')"></div>
-                            <div class="glitch-img" style="background-image: url('pfp.png')"></div>
-                            <div class="glitch-img" style="background-image: url('pfp.png')"></div>
-                            <div class="glitch-scanlines"></div>
+                <div class="frame-actions mono">
+                    <button type="button" id="bg-btn" title="Switch animated background">[bg: eyes]</button>
+                    <button type="button" id="music-btn" aria-pressed="false">[music]</button>
+                    <div class="accent-wrap">
+                        <button type="button" id="accent-btn" class="accent-btn" aria-expanded="false" aria-label="Choose accent color" title="Choose accent color">
+                            <span class="accent-dot" aria-hidden="true"></span>
+                        </button>
+                        <div class="accent-popover" id="accent-popover" role="dialog" aria-label="Accent color picker" hidden>
+                            <button type="button" class="swatch" data-color="#e85d3f" style="--sw:#e85d3f" title="Vermilion" aria-label="Vermilion"></button>
+                            <button type="button" class="swatch" data-color="#f0a020" style="--sw:#f0a020" title="Amber" aria-label="Amber"></button>
+                            <button type="button" class="swatch" data-color="#34c77b" style="--sw:#34c77b" title="Emerald" aria-label="Emerald"></button>
+                            <button type="button" class="swatch" data-color="#4d8dff" style="--sw:#4d8dff" title="Cobalt" aria-label="Cobalt"></button>
+                            <button type="button" class="swatch" data-color="#a86bff" style="--sw:#a86bff" title="Violet" aria-label="Violet"></button>
+                            <button type="button" class="swatch" data-color="#ff4d8d" style="--sw:#ff4d8d" title="Rose" aria-label="Rose"></button>
+                            <label class="swatch swatch-custom" title="Custom color">
+                                <input type="color" id="accent-custom" value="#e85d3f" aria-label="Pick any custom color">
+                                <span>+</span>
+                            </label>
                         </div>
                     </div>
+                    <button type="button" id="invert-btn" aria-pressed="false">[invert]</button>
                 </div>
-            </div>
-        </section>
+            </header>
 
-        <section id="journey" class="section-padding">
-            <div class="container">
-                <div class="section-header">
-                    <span class="section-label">01 / TIMELINE</span>
-                    <h2>Experience Log</h2>
-                </div>
-                <div class="timeline-list">
-                    <div class="timeline-row spotlight-card">
-                        <div class="spotlight-overlay"></div>
-                        <div class="t-date">2023 — PRESENT</div>
-                        <div class="t-role">
-                            <h3>KS Institute of Technology</h3>
-                            <span>B.E. Computer Science</span>
+            <!-- 2x2 SPATIAL CANVAS STAGE -->
+            <main class="stage" id="stage">
+                <div class="spatial-world" id="spatial-world">
+
+                    <!-- ROOM (0,0): OVERVIEW -->
+                    <section class="room active" id="view-overview" data-room="overview" role="tabpanel" aria-label="Overview">
+                        <span class="room-tag mono">01 / OVERVIEW</span>
+                        <div class="overview-grid">
+                            <div class="overview-copy">
+                                <span class="mono muted">Bengaluru, IN · <span data-blr-clock>IST</span></span>
+                                <h1>AI Engineer &amp;<br>Full Stack Developer.</h1>
+                                <p class="overview-line">Building AI pipelines and distributed systems.</p>
+
+                                <div class="overview-meta mono muted">
+                                    <span id="home-activity-pulse">syncing github...</span>
+                                    <span>·</span>
+                                    <span class="open-status"><i class="status-dot" aria-hidden="true"></i>Open to work</span>
+                                </div>
+
+                                <div class="overview-contact">
+                                    <a href="mailto:avinashsangisetti@gmail.com" class="email-link">avinashsangisetti@gmail.com</a>
+                                    <span class="mono muted">·</span>
+                                    <a href="tel:+917795150609" class="mono muted">+91 7795150609</a>
+                                </div>
+                            </div>
+
+                            <div class="overview-avatar">
+                                <img src="avatar.png" alt="Hand-drawn cartoon portrait of Avinash Sangisetti" class="drawn-avatar">
+                            </div>
                         </div>
-                        <div class="t-desc">
-                            Focusing on Neural Network Architectures and System Design. Leading research initiatives in Generative AI.
+                    </section>
+
+                    <!-- ROOM (1,0): PROJECTS -->
+                    <section class="room" id="view-projects" data-room="projects" role="tabpanel" aria-label="Projects">
+                        <span class="room-tag mono">02 / PROJECTS</span>
+                        <div class="projects-grid">
+                            <div class="projects-col">
+                                <div class="sub-head mono">
+                                    <span>PINNED ON GITHUB</span>
+                                    <span class="muted" id="pinned-status">syncing...</span>
+                                </div>
+                                <div class="work-list" id="work-list" aria-live="polite">
+                                    <div class="skeleton-row"><div class="skel-line w-40"></div><div class="skel-line w-85"></div></div>
+                                    <div class="skeleton-row"><div class="skel-line w-40"></div><div class="skel-line w-85"></div></div>
+                                </div>
+
+                                <div class="archive-block">
+                                    <div class="sub-head mono">
+                                        <span>ALL REPOSITORIES</span>
+                                        <span class="muted" id="repo-count">loading...</span>
+                                    </div>
+                                    <div class="filter-bar" id="repo-filters" aria-label="Filter repositories by language"></div>
+                                    <div class="repo-archive" id="repo-archive" aria-live="polite">
+                                        <div class="skeleton-feed"></div>
+                                        <div class="skeleton-feed"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="specimen-col">
+                                <div class="work-stage" id="work-stage">
+                                    <div class="stage-meta mono">
+                                        <span id="stage-label">01 // PINNED</span>
+                                        <span id="stage-role">GITHUB</span>
+                                    </div>
+                                    <pre id="work-ascii" aria-hidden="true"></pre>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="timeline-row spotlight-card">
-                        <div class="spotlight-overlay"></div>
-                        <div class="t-date">2025 — PRESENT</div>
-                        <div class="t-role">
-                            <h3>Freelance Architect</h3>
-                            <span>Full Stack & AI Engineer</span>
+                    </section>
+
+                    <!-- ROOM (0,1): ACTIVITY -->
+                    <section class="room" id="view-activity" data-room="activity" role="tabpanel" aria-label="Activity">
+                        <span class="room-tag mono">03 / ACTIVITY</span>
+                        <div class="activity-card">
+                            <div class="activity-head mono">
+                                <span id="contrib-summary">loading contributions...</span>
+                                <span id="contrib-hover" class="muted">hover or tap any day</span>
+                            </div>
+
+                            <div class="contrib-scroll">
+                                <div class="contrib-matrix">
+                                    <div class="contrib-months mono muted" id="contrib-months" aria-hidden="true"></div>
+                                    <div class="contrib-grid" id="contrib-grid" role="img" aria-label="GitHub 52-week contribution heatmap"></div>
+                                </div>
+                            </div>
+
+                            <div class="activity-foot mono">
+                                <div class="contrib-stats" id="contrib-stats">
+                                    <span>total: <strong>--</strong></span>
+                                    <span>longest streak: <strong>--</strong></span>
+                                    <span>best day: <strong>--</strong></span>
+                                </div>
+                                <div class="contrib-legend" aria-hidden="true">
+                                    <span class="muted">less</span>
+                                    <span class="lv-0">·</span>
+                                    <span class="lv-1">:</span>
+                                    <span class="lv-2">+</span>
+                                    <span class="lv-3">#</span>
+                                    <span class="lv-4">█</span>
+                                    <span class="muted">more</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="t-desc">
-                            Developing bespoke automation pipelines and deployed applications. Reducing client data workload by 40%.
+
+                        <div class="activity-feed-wrap">
+                            <div class="sub-head mono">
+                                <span id="feed-title">RECENT UPDATES</span>
+                                <a href="https://github.com/Dustless-web" target="_blank" rel="noopener noreferrer" class="muted">@Dustless-web ↗</a>
+                            </div>
+                            <div class="activity-feed" id="activity-feed" aria-live="polite">
+                                <div class="skeleton-feed"></div>
+                                <div class="skeleton-feed"></div>
+                                <div class="skeleton-feed"></div>
+                            </div>
                         </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+                    </section>
 
-        <section id="work" class="section-padding">
-            <div class="container">
-                <div class="section-header">
-                    <span class="section-label">02 / SELECTED WORKS</span>
-                    <h2>Projects</h2>
-                </div>
-                <div class="work-grid">
-                    <div class="project-item spotlight-card" id="proj-1">
-                        <div class="spotlight-overlay"></div>
-                        <div class="p-header"><h3>Smart Lecture Assistant</h3><div class="p-icon"><i class="fas fa-arrow-up-right-from-square"></i></div></div>
-                        <p class="p-desc">NLP engine leveraging LLMs and RAG pipelines to distill audio streams into semantic knowledge bases.</p>
-                        <div class="p-tags"><span>Python</span><span>OpenAI</span><span>Pinecone</span></div>
-                    </div>
-                    <div class="project-item spotlight-card" id="proj-2">
-                        <div class="spotlight-overlay"></div>
-                        <div class="p-header"><h3>FluxSync Engine</h3><div class="p-icon"><i class="fas fa-arrow-up-right-from-square"></i></div></div>
-                        <p class="p-desc">Distributed job scheduler designed for high-concurrency. Handles 10k+ jobs with custom Raft Consensus.</p>
-                        <div class="p-tags"><span>Go</span><span>Kubernetes</span><span>Redis</span></div>
-                    </div>
-                    <div class="project-item spotlight-card" id="proj-3">
-                        <div class="spotlight-overlay"></div>
-                        <div class="p-header"><h3>SGuardian</h3><div class="p-icon"><i class="fas fa-arrow-up-right-from-square"></i></div></div>
-                        <p class="p-desc">Real-time edge computing for Android. Detects fall anomalies using local TensorFlow Lite inference.</p>
-                        <div class="p-tags"><span>Kotlin</span><span>TFLite</span><span>Android</span></div>
-                    </div>
-                    <div class="project-item spotlight-card" id="proj-4">
-                        <div class="spotlight-overlay"></div>
-                        <div class="p-header"><h3>Weather Wise</h3><div class="p-icon"><i class="fas fa-arrow-up-right-from-square"></i></div></div>
-                        <p class="p-desc">Real time weather tracker and lifey style advisory system.</p>
-                        <div class="p-tags"><span>Node.js</span><span>Python</span><span>AWS</span></div>
-                    </div>
-                </div>
-            </div>
-        </section>
+                    <!-- ROOM (1,1): BACKGROUND -->
+                    <section class="room" id="view-background" data-room="background" role="tabpanel" aria-label="Background">
+                        <span class="room-tag mono">04 / BACKGROUND</span>
+                        <div class="bg-grid">
+                            <div class="bg-col">
+                                <div class="sub-head mono">
+                                    <span>EXPERIENCE &amp; EDUCATION</span>
+                                </div>
 
-        <section class="marquee-wrap">
-            <div class="marquee-inner">
-                <span>PYTHON • PYTORCH • GO • DOCKER • KUBERNETES • AWS • JAVA • KAFKA • REDIS • C++ • GO </span>
-                <span>PYTHON • PYTORCH • GO • DOCKER • KUBERNETES • AWS • JAVA • KAFKA • REDIS • C++ • GO</span>
-            </div>
-        </section>
+                                <article class="exp-entry">
+                                    <div class="exp-head">
+                                        <h3>Freelance AI &amp; Full Stack Engineer</h3>
+                                        <span class="mono muted">2025 — Now</span>
+                                    </div>
+                                    <p class="exp-desc">Built AI automation &amp; cloud apps — cut client workload by 40%.</p>
+                                </article>
 
-        <footer>
-            <div class="container footer-content">
-                <div class="f-top">
-                    <h2>Let's build the future.</h2>
-                    <button class="btn-primary open-contact-btn magnetic">Start Dialogue</button>
+                                <article class="exp-entry">
+                                    <div class="exp-head">
+                                        <h3>KS Institute of Technology</h3>
+                                        <span class="mono muted">2023 — 2027</span>
+                                    </div>
+                                    <p class="exp-desc">B.E. Computer Science · AI &amp; Distributed Systems.</p>
+                                </article>
+                            </div>
+
+                            <div class="bg-col">
+                                <div class="sub-head mono">
+                                    <span>SKILLS</span>
+                                </div>
+
+                                <dl class="stack-list">
+                                    <div class="stack-row">
+                                        <dt class="mono muted">AI &amp; ML</dt>
+                                        <dd>PyTorch, TensorFlow Lite, OpenAI, RAG</dd>
+                                    </div>
+                                    <div class="stack-row">
+                                        <dt class="mono muted">Backend</dt>
+                                        <dd>Go, Docker, Kubernetes, Redis, AWS</dd>
+                                    </div>
+                                    <div class="stack-row">
+                                        <dt class="mono muted">Languages</dt>
+                                        <dd>Python, Go, Kotlin, Java, C++, JS</dd>
+                                    </div>
+                                    <div class="stack-row">
+                                        <dt class="mono muted">Web</dt>
+                                        <dd>React, Node.js, WebSockets</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </div>
+                    </section>
+
                 </div>
-                <div class="f-bottom">
-                    <div class="f-col">
-                        <span>Socials</span>
-                        <a href="https://linkedin.com" target="_blank" class="magnetic">LinkedIn</a>
-                        <a href="https://github.com" target="_blank" class="magnetic">GitHub</a>
-                        <a href="https://instagram.com" target="_blank" class="magnetic">Instagram</a>
-                    </div>
-                    <div class="f-col">
-                        <span>Contact</span>
-                        <a href="mailto:avinashsangisetti@gmail.com" class="magnetic">avinashsangisetti@gmail.com</a>
-                    </div>
-                    <div class="f-col copyright"><span>© 2025 Avinash Sangisetti</span></div>
+            </main>
+
+            <!-- BOTTOM UTILITY BAR -->
+            <footer class="frame-foot mono">
+                <div class="foot-links">
+                    <a href="https://github.com/Dustless-web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+                    <a href="https://linkedin.com/in/avinashsangisetti" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+                    <a href="resume.pdf" target="_blank" rel="noopener noreferrer">Resume ↗</a>
+                    <button type="button" data-copy="avinashsangisetti@gmail.com">[copy email]</button>
                 </div>
-            </div>
-        </footer>
+                <span class="muted foot-keys">[space] map · [←↑→↓] pan · [b] bg · [m] music</span>
+            </footer>
 
-    </main>
-
-    <div id="project-overlay" class="project-overlay">
-        <button class="close-overlay magnetic" id="close-project-btn">CLOSE</button>
-        <div class="overlay-content">
-            <span class="overlay-label">CASE STUDY</span>
-            <h2 id="overlay-title">Project Title</h2>
-            <div class="overlay-meta">
-                <div class="meta-item"><span>ROLE</span><p>Lead Engineer</p></div>
-                <div class="meta-item"><span>STACK</span><p id="overlay-stack">Python, AI</p></div>
-                <div class="meta-item"><span>YEAR</span><p>2024</p></div>
-            </div>
-            <div class="overlay-body"><p id="overlay-desc">Description...</p></div>
-            <a href="#" id="overlay-link" target="_blank" class="btn-primary magnetic">View Source Code</a>
         </div>
     </div>
 
-    <div id="contact-modal" class="modal-wrap">
-        <div class="modal-content">
-            <div class="modal-top">
-                <h3>Initialize Uplink</h3>
-                <button class="modal-close magnetic" id="close-modal-btn">✕</button>
-            </div>
-            <div class="modal-body">
-                <a href="mailto:avinashsangisetti@gmail.com" class="c-link">
-                    <span>Email</span>
-                    <span class="val">avinashsangisetti@gmail.com</span>
-                </a>
-                <a href="tel:+917795150609" class="c-link">
-                    <span>Phone</span>
-                    <span class="val">+91 7795150609</span>
-                </a>
-                <a href="https://instagram.com" target="_blank" class="c-link">
-                    <span>Instagram</span>
-                    <span class="val">@avinashsangisetti</span>
-                </a>
-            </div>
-        </div>
-    </div>
+    <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="script.js"></script>
+    <script type="module" src="js/main.js?v=5"></script>
 </body>
 </html>
-
-
-
