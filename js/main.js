@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const chosen = BG_STYLES[bgIdx];
         bgAscii?.setBgStyle?.(chosen);
         if (bgBtn) bgBtn.textContent = `[bg: ${chosen}]`;
+        const mBgVal = document.getElementById('m-bg-val');
+        if (mBgVal) mBgVal.textContent = chosen;
         if (save) {
             try { localStorage.setItem('bgStyle', chosen); } catch (_) {}
         }
@@ -107,6 +109,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function syncTheme() {
         const isInv = document.documentElement.classList.contains('inverted');
         invertBtn?.setAttribute('aria-pressed', String(isInv));
+        const mInvVal = document.getElementById('m-invert-val');
+        if (mInvVal) mInvVal.textContent = isInv ? 'light' : 'dark';
         if (themeMeta) themeMeta.setAttribute('content', isInv ? '#f5f5f2' : '#090909');
         bgAscii?.redraw?.();
     }
@@ -128,12 +132,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const accentBtn = document.getElementById('accent-btn');
     const accentPopover = document.getElementById('accent-popover');
     const accentCustom = document.getElementById('accent-custom');
+    const mAccentCustom = document.getElementById('m-accent-custom');
     const swatches = Array.from(document.querySelectorAll('.swatch[data-color]'));
 
     function applyAccent(hex, save = true) {
         if (!hex) return;
         document.documentElement.style.setProperty('--accent', hex);
         if (accentCustom) accentCustom.value = hex;
+        if (mAccentCustom) mAccentCustom.value = hex;
         swatches.forEach(s => s.classList.toggle('active', s.dataset.color.toLowerCase() === hex.toLowerCase()));
         bgAscii?.setAccent?.(hex);
         if (save) {
@@ -172,6 +178,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     accentCustom?.addEventListener('input', (e) => {
+        applyAccent(e.target.value);
+    });
+    mAccentCustom?.addEventListener('input', (e) => {
         applyAccent(e.target.value);
     });
 
@@ -243,9 +252,62 @@ document.addEventListener('DOMContentLoaded', () => {
     const navBtns = Array.from(document.querySelectorAll('.snav-btn[data-view]'));
     const mmDots = Array.from(document.querySelectorAll('.mm-dot[data-dot]'));
     const roomEls = Array.from(document.querySelectorAll('.room[data-room]'));
+    const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenuEl = document.getElementById('mobile-menu');
+    const mobileRoomPill = document.getElementById('mobile-room-pill');
+    const mobileRoomBtns = Array.from(document.querySelectorAll('.mm-room-btn[data-mobile-view]'));
 
     let activeView = 'overview';
     let mapOpen = false;
+    let mobileMenuOpen = false;
+
+    function setMobileMenu(open) {
+        if (!mobileMenuEl || !mobileMenuBtn) return;
+        mobileMenuOpen = open;
+        mobileMenuEl.classList.toggle('open', open);
+        mobileMenuEl.setAttribute('aria-hidden', String(!open));
+        mobileMenuBtn.setAttribute('aria-expanded', String(open));
+        mobileMenuBtn.textContent = open ? '[close]' : '[menu]';
+        frameEl?.classList.toggle('menu-open', open);
+    }
+
+    mobileMenuBtn?.addEventListener('click', () => {
+        setMobileMenu(!mobileMenuOpen);
+        sound.tick();
+    });
+
+    document.getElementById('m-bg-btn')?.addEventListener('click', cycleBgStyle);
+    document.getElementById('m-invert-btn')?.addEventListener('click', toggleTheme);
+
+    const mMusicBtn = document.getElementById('m-music-btn');
+    const mMusicVal = document.getElementById('m-music-val');
+    function syncMobileMusic() {
+        const on = document.getElementById('music-btn')?.getAttribute('aria-pressed') === 'true';
+        if (mMusicVal) mMusicVal.textContent = on ? 'on' : 'off';
+        mMusicBtn?.setAttribute('data-active', String(on));
+    }
+    mMusicBtn?.addEventListener('click', () => {
+        sound.toggle();
+        syncMobileMusic();
+    });
+    document.getElementById('music-btn')?.addEventListener('click', () => setTimeout(syncMobileMusic, 0));
+
+    document.getElementById('mobile-map-btn')?.addEventListener('click', () => {
+        setMobileMenu(false);
+        setMapOpen(true);
+    });
+
+    mobileRoomBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            setMobileMenu(false);
+            switchView(btn.dataset.mobileView);
+        });
+    });
+
+    // Auto-close mobile menu if viewport widens back to desktop
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 860 && mobileMenuOpen) setMobileMenu(false);
+    });
 
     function setMapOpen(open) {
         mapOpen = open;
@@ -285,11 +347,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         mmDots.forEach(dot => dot.classList.toggle('active', dot.dataset.dot === nextId));
+        mobileRoomBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.mobileView === nextId));
+        if (mobileRoomPill) mobileRoomPill.textContent = meta.label;
 
         if (changed) {
             bgAscii?.setMode?.(nextId);
             sound.setView(nextId);
             sound.tab();
+            if (nextId === 'projects') ensureProjectsLoaded();
+            if (nextId === 'activity') ensureActivityLoaded();
             if (updateHash) history.replaceState(null, '', `#${nextId}`);
         }
     }
@@ -320,11 +386,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-goto]').forEach(btn => {
         btn.addEventListener('click', () => switchView(btn.dataset.goto));
     });
-
-    const initialHash = window.location.hash.replace('#', '');
-    if (ROOMS[initialHash] && initialHash !== 'overview') {
-        switchView(initialHash, false);
-    }
 
     window.addEventListener('hashchange', () => {
         const h = window.location.hash.replace('#', '');
@@ -359,6 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Escape') {
             readmeDrawer.close();
             closeAccentPopover();
+            if (mobileMenuOpen) setMobileMenu(false);
             if (mapOpen) setMapOpen(false);
             return;
         }
@@ -387,61 +449,97 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ----------------------------------------------------------------------
-    // 6. LIVE GITHUB MODULES
+    // 6. LAZY VIEW-AWARE GITHUB MODULES (FAST FIRST PAINT ON SLOW NETWORKS)
     // ----------------------------------------------------------------------
     const workAsciiEl = document.getElementById('work-ascii');
     const homePulseEl = document.getElementById('home-activity-pulse');
+    const saveData = Boolean(navigator.connection?.saveData);
     let currentRepo = null, currentLangs = null;
+    let projectsLoaded = false;
+    let activityLoaded = false;
 
-    initPinnedProjects({
-        listEl: document.getElementById('work-list'),
-        statusEl: document.getElementById('pinned-status'),
-        labelEl: document.getElementById('stage-label'),
-        roleEl: document.getElementById('stage-role'),
-        onSelect: (repo, langs) => {
-            const changed = currentRepo?.name !== repo.name;
-            currentRepo = repo;
-            currentLangs = langs;
-            if (changed && workAsciiEl) {
-                sound.tick();
-                const stageLbl = document.getElementById('stage-label');
-                if (stageLbl) scrambleLabel(stageLbl, stageLbl.textContent);
-                workAsciiEl.classList.add('swapping');
-                setTimeout(() => {
+    function ensureProjectsLoaded() {
+        if (projectsLoaded) return;
+        projectsLoaded = true;
+
+        initPinnedProjects({
+            listEl: document.getElementById('work-list'),
+            statusEl: document.getElementById('pinned-status'),
+            labelEl: document.getElementById('stage-label'),
+            roleEl: document.getElementById('stage-role'),
+            onSelect: (repo, langs) => {
+                const changed = currentRepo?.name !== repo.name;
+                currentRepo = repo;
+                currentLangs = langs;
+                if (changed && workAsciiEl) {
+                    sound.tick();
+                    const stageLbl = document.getElementById('stage-label');
+                    if (stageLbl) scrambleLabel(stageLbl, stageLbl.textContent);
+                    workAsciiEl.classList.add('swapping');
+                    setTimeout(() => {
+                        renderRepoSpecimen(workAsciiEl, repo, langs);
+                        workAsciiEl.classList.remove('swapping');
+                    }, 85);
+                } else {
                     renderRepoSpecimen(workAsciiEl, repo, langs);
-                    workAsciiEl.classList.remove('swapping');
-                }, 85);
-            } else {
-                renderRepoSpecimen(workAsciiEl, repo, langs);
-            }
-        },
-        onOpenReadme: (name, url) => readmeDrawer.open(name, url)
-    });
+                }
+            },
+            onOpenReadme: (name, url) => readmeDrawer.open(name, url)
+        });
 
-    initAllRepositories({
-        listEl: document.getElementById('repo-archive'),
-        filtersEl: document.getElementById('repo-filters'),
-        countEl: document.getElementById('repo-count'),
-        onOpenReadme: (name, url) => readmeDrawer.open(name, url)
-    });
+        initAllRepositories({
+            listEl: document.getElementById('repo-archive'),
+            filtersEl: document.getElementById('repo-filters'),
+            countEl: document.getElementById('repo-count'),
+            onOpenReadme: (name, url) => readmeDrawer.open(name, url)
+        });
+    }
 
-    initContributions({
-        gridEl: document.getElementById('contrib-grid'),
-        monthsEl: document.getElementById('contrib-months'),
-        summaryEl: document.getElementById('contrib-summary'),
-        hoverEl: document.getElementById('contrib-hover'),
-        statsEl: document.getElementById('contrib-stats'),
-        onData: ({ total, longestStreak }) => {
-            if (homePulseEl) {
-                homePulseEl.textContent = `${total} contributions · ${longestStreak}d streak`;
+    function ensureActivityLoaded() {
+        if (activityLoaded) return;
+        activityLoaded = true;
+        initActivityFeed({
+            feedEl: document.getElementById('activity-feed'),
+            titleEl: document.getElementById('feed-title')
+        });
+    }
+
+    // Defer non-critical GitHub fetches until after first paint
+    const scheduleIdle = window.requestIdleCallback || ((fn) => setTimeout(fn, 250));
+
+    scheduleIdle(() => {
+        initContributions({
+            gridEl: document.getElementById('contrib-grid'),
+            monthsEl: document.getElementById('contrib-months'),
+            summaryEl: document.getElementById('contrib-summary'),
+            hoverEl: document.getElementById('contrib-hover'),
+            statsEl: document.getElementById('contrib-stats'),
+            onData: ({ total, longestStreak }) => {
+                if (homePulseEl) {
+                    homePulseEl.textContent = `${total} contributions · ${longestStreak}d streak`;
+                }
             }
+        });
+
+        // Pre-warm Projects & Activity lazily unless the user is on Data Saver
+        if (!saveData) {
+            setTimeout(ensureProjectsLoaded, 450);
+            setTimeout(ensureActivityLoaded, 900);
         }
     });
 
-    initActivityFeed({
-        feedEl: document.getElementById('activity-feed'),
-        titleEl: document.getElementById('feed-title')
-    });
+    // Respect initial URL hash (#projects, #activity, #background) now that all modules are ready
+    const initialHash = window.location.hash.replace('#', '');
+    if (ROOMS[initialHash] && initialHash !== 'overview') {
+        switchView(initialHash, false);
+    }
+
+    // Register Service Worker for instant repeat loads & offline resilience
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+    }
 
     window.addEventListener('resize', () => {
         if (currentRepo && workAsciiEl) renderRepoSpecimen(workAsciiEl, currentRepo, currentLangs);

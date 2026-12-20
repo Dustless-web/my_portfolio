@@ -1,7 +1,6 @@
 // ==========================================================================
-// CUSTOM ASCII RETICLE CURSOR (+ -> [ ])
-// Zero-lag crosshair + spring-snapping accent corner brackets on targets.
-// Automatically disabled on touch / coarse-pointer devices.
+// CUSTOM ASCII RETICLE CURSOR (+ -> [ ]) — ZERO IDLE CPU
+// RAF wakes on pointer activity and sleeps automatically once settled.
 // ==========================================================================
 
 const TARGET_SELECTOR = 'a, button, label.swatch-custom, .work-row, .repo-row, .contrib-cell, .stage.map-open .room';
@@ -38,6 +37,11 @@ export function initAsciiCursor() {
     let targetBw = 20, targetBh = 20;
     let visible = false;
     let snappedEl = null;
+    let rafId = 0;
+
+    function wake() {
+        if (!rafId && visible) rafId = requestAnimationFrame(tick);
+    }
 
     function updateSnapBounds() {
         if (!snappedEl || !document.contains(snappedEl)) {
@@ -49,7 +53,6 @@ export function initAsciiCursor() {
             snappedEl = null;
             return;
         }
-        // Snap tightly around compact controls; keep a neat 28x28 reticle lock on large cards/rows
         if (r.width <= 210 && r.height <= 48) {
             targetBx = r.left + r.width / 2;
             targetBy = r.top + r.height / 2;
@@ -82,7 +85,8 @@ export function initAsciiCursor() {
             targetBw = 20;
             targetBh = 20;
         }
-    });
+        wake();
+    }, { passive: true });
 
     document.addEventListener('mouseover', (e) => {
         const hit = e.target.closest(TARGET_SELECTOR);
@@ -90,6 +94,7 @@ export function initAsciiCursor() {
         snappedEl = hit;
         root.classList.add('hovering');
         updateSnapBounds();
+        wake();
     });
 
     document.addEventListener('mouseout', (e) => {
@@ -106,6 +111,7 @@ export function initAsciiCursor() {
             targetBw = 20;
             targetBh = 20;
         }
+        wake();
     });
 
     window.addEventListener('mousedown', () => root.classList.add('pressed'));
@@ -115,22 +121,34 @@ export function initAsciiCursor() {
         visible = false;
         snappedEl = null;
         root.classList.remove('visible', 'hovering', 'pressed');
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+        }
     });
 
-    // Smooth spring follow for the corner brackets
     function tick() {
-        if (visible) {
-            if (snappedEl) updateSnapBounds();
-            bx += (targetBx - bx) * 0.24;
-            by += (targetBy - by) * 0.24;
-            bw += (targetBw - bw) * 0.24;
-            bh += (targetBh - bh) * 0.24;
+        rafId = 0;
+        if (!visible) return;
+        if (snappedEl) updateSnapBounds();
 
-            brackets.style.transform = `translate3d(${(bx - bw / 2).toFixed(1)}px, ${(by - bh / 2).toFixed(1)}px, 0)`;
-            brackets.style.width = `${bw.toFixed(1)}px`;
-            brackets.style.height = `${bh.toFixed(1)}px`;
+        const dx = targetBx - bx;
+        const dy = targetBy - by;
+        const dw = targetBw - bw;
+        const dh = targetBh - bh;
+
+        bx += dx * 0.24;
+        by += dy * 0.24;
+        bw += dw * 0.24;
+        bh += dh * 0.24;
+
+        brackets.style.transform = `translate3d(${(bx - bw / 2).toFixed(1)}px, ${(by - bh / 2).toFixed(1)}px, 0)`;
+        brackets.style.width = `${bw.toFixed(1)}px`;
+        brackets.style.height = `${bh.toFixed(1)}px`;
+
+        // Stop looping once settled — 0% idle CPU
+        if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15 || Math.abs(dw) > 0.15 || Math.abs(dh) > 0.15) {
+            rafId = requestAnimationFrame(tick);
         }
-        requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
 }

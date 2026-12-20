@@ -15,8 +15,9 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"></noscript>
+    <link rel="stylesheet" href="style.css?v=11">
 
     <script>
         try {
@@ -81,7 +82,51 @@
                     </div>
                     <button type="button" id="invert-btn" aria-pressed="false">[invert]</button>
                 </div>
+
+                <!-- MOBILE ONLY: CURRENT ROOM + MENU TRIGGER -->
+                <div class="mobile-top-right mono">
+                    <span class="mobile-room-pill" id="mobile-room-pill">01 / overview</span>
+                    <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-menu">[menu]</button>
+                </div>
             </header>
+
+            <!-- MOBILE MENU SHEET (<= 860px) -->
+            <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+                <div class="mm-section">
+                    <span class="mm-label mono muted">NAVIGATE</span>
+                    <div class="mm-rooms">
+                        <button type="button" class="mm-room-btn active" data-mobile-view="overview"><span class="mono muted">01</span><span>Overview</span></button>
+                        <button type="button" class="mm-room-btn" data-mobile-view="projects"><span class="mono muted">02</span><span>Projects</span></button>
+                        <button type="button" class="mm-room-btn" data-mobile-view="activity"><span class="mono muted">03</span><span>Activity</span></button>
+                        <button type="button" class="mm-room-btn" data-mobile-view="background"><span class="mono muted">04</span><span>Background</span></button>
+                        <button type="button" class="mm-room-btn" id="mobile-map-btn"><span class="mono muted">⊞</span><span>2×2 Map Overview</span></button>
+                    </div>
+                </div>
+
+                <div class="mm-section">
+                    <span class="mm-label mono muted">CONTROLS</span>
+                    <div class="mm-controls mono">
+                        <button type="button" class="mm-ctrl" id="m-bg-btn"><span>Background</span><strong id="m-bg-val">eyes</strong></button>
+                        <button type="button" class="mm-ctrl" id="m-music-btn"><span>Ambient Music</span><strong id="m-music-val">off</strong></button>
+                        <button type="button" class="mm-ctrl" id="m-invert-btn"><span>Theme</span><strong id="m-invert-val">dark</strong></button>
+                    </div>
+                    <div class="mm-accent-row">
+                        <span class="mono muted">Accent</span>
+                        <div class="mm-swatches">
+                            <button type="button" class="swatch" data-color="#e85d3f" style="--sw:#e85d3f" aria-label="Vermilion"></button>
+                            <button type="button" class="swatch" data-color="#f0a020" style="--sw:#f0a020" aria-label="Amber"></button>
+                            <button type="button" class="swatch" data-color="#34c77b" style="--sw:#34c77b" aria-label="Emerald"></button>
+                            <button type="button" class="swatch" data-color="#4d8dff" style="--sw:#4d8dff" aria-label="Cobalt"></button>
+                            <button type="button" class="swatch" data-color="#a86bff" style="--sw:#a86bff" aria-label="Violet"></button>
+                            <button type="button" class="swatch" data-color="#ff4d8d" style="--sw:#ff4d8d" aria-label="Rose"></button>
+                            <label class="swatch swatch-custom" title="Custom color">
+                                <input type="color" id="m-accent-custom" value="#e85d3f" aria-label="Pick any custom color">
+                                <span>+</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- 2x2 SPATIAL CANVAS STAGE -->
             <main class="stage" id="stage">
@@ -110,7 +155,7 @@
                             </div>
 
                             <div class="overview-avatar">
-                                <img src="avatar.png" alt="Hand-drawn cartoon portrait of Avinash Sangisetti" class="drawn-avatar">
+                                <img src="avatar.png" alt="Hand-drawn cartoon portrait of Avinash Sangisetti" class="drawn-avatar" width="440" height="475" decoding="async" fetchpriority="high">
                             </div>
                         </div>
                     </section>
@@ -273,6 +318,6 @@
 
     <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="js/main.js?v=8"></script>
+    <script type="module" src="js/main.js?v=11"></script>
 </body>
 </html>

@@ -256,6 +256,12 @@ button:focus-visible,
     color: var(--fg);
 }
 
+/* Mobile menu elements hidden on desktop */
+.mobile-top-right,
+.mobile-menu {
+    display: none;
+}
+
 #music-btn[aria-pressed="true"] {
     color: var(--accent);
 }
@@ -1059,58 +1065,209 @@ button:focus-visible,
     }
 
     .frame-top {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-rows: auto auto;
-        height: auto;
-        padding: 10px 14px 0;
-        gap: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 50px;
+        padding: 0 16px;
+        gap: 10px;
         min-width: 0;
     }
 
     .frame-brand {
-        font-size: 13px;
+        font-size: 14px;
         overflow: hidden;
         text-overflow: ellipsis;
         min-width: 0;
     }
 
+    /* Replace packed desktop controls with clean single-row mobile menu trigger */
+    .spatial-nav,
     .frame-actions {
-        gap: 7px;
-        font-size: 10.5px;
-        min-width: 0;
+        display: none;
     }
 
-    /* Compact equal-width controls so [music ▁▃▂] never pushes frame width */
-    #bg-btn, #music-btn, #invert-btn {
+    .mobile-top-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+        font-size: 11px;
+    }
+
+    .mobile-room-pill {
+        color: var(--muted);
+    }
+
+    .mobile-menu-btn {
+        color: var(--fg);
+        padding: 5px 8px;
+        border: 1px solid var(--border-strong);
+        transition: border-color 0.2s, color 0.2s;
+    }
+
+    .mobile-menu-btn[aria-expanded="true"] {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    /* Mobile Menu Sheet — smooth curtain wipe open & close over stage */
+    .mobile-menu {
+        position: absolute;
+        top: 50px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 35;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        padding: 20px 16px 28px;
+        background: var(--bg);
+        overflow-y: auto;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        clip-path: inset(0 0 100% 0);
+        transition:
+            clip-path 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+            opacity 0.24s var(--ease),
+            visibility 0s linear 0.34s;
+        will-change: clip-path, opacity;
+    }
+
+    .mobile-menu.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        clip-path: inset(0 0 0% 0);
+        transition:
+            clip-path 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+            opacity 0.22s var(--ease),
+            visibility 0s linear 0s;
+    }
+
+    /* Staggered slide-in / graceful exit for menu items */
+    .mobile-menu .mm-room-btn,
+    .mobile-menu .mm-ctrl,
+    .mobile-menu .mm-accent-row {
+        opacity: 0;
+        transform: translate3d(-12px, 0, 0);
+        transition:
+            opacity 0.2s var(--ease),
+            transform 0.28s var(--ease),
+            color 0.18s,
+            padding-left 0.18s;
+    }
+
+    .mobile-menu.open .mm-room-btn,
+    .mobile-menu.open .mm-ctrl,
+    .mobile-menu.open .mm-accent-row {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+
+    .mobile-menu.open .mm-room-btn:nth-child(1) { transition-delay: 60ms; }
+    .mobile-menu.open .mm-room-btn:nth-child(2) { transition-delay: 95ms; }
+    .mobile-menu.open .mm-room-btn:nth-child(3) { transition-delay: 130ms; }
+    .mobile-menu.open .mm-room-btn:nth-child(4) { transition-delay: 165ms; }
+    .mobile-menu.open .mm-room-btn:nth-child(5) { transition-delay: 200ms; }
+    .mobile-menu.open .mm-ctrl:nth-child(1)     { transition-delay: 140ms; }
+    .mobile-menu.open .mm-ctrl:nth-child(2)     { transition-delay: 175ms; }
+    .mobile-menu.open .mm-ctrl:nth-child(3)     { transition-delay: 210ms; }
+    .mobile-menu.open .mm-accent-row            { transition-delay: 245ms; }
+
+    /* Subtle depth dim on stage underneath while menu opens */
+    .stage {
+        transition: opacity 0.28s var(--ease), transform 0.34s var(--ease);
+    }
+
+    .frame.menu-open .stage {
+        opacity: 0.25;
+        transform: scale(0.985);
+        pointer-events: none;
+    }
+
+    .mm-label {
+        display: block;
         font-size: 10px;
-        letter-spacing: 0.01em;
+        letter-spacing: 0.1em;
+        margin-bottom: 10px;
     }
 
-    .spatial-nav {
-        grid-column: 1 / -1;
-        order: 3;
-        width: 100%;
-        justify-content: space-between;
-        padding: 4px 0 0;
+    .mm-rooms {
+        display: flex;
+        flex-direction: column;
         border-top: 1px solid var(--border);
-        min-width: 0;
     }
 
-    .snav-btn {
-        padding: 8px 3px;
+    .mm-room-btn {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 13px 4px;
+        border-bottom: 1px solid var(--border);
+        font-size: 16px;
+        color: var(--muted);
+        text-align: left;
+    }
+
+    .mm-room-btn.active {
+        color: var(--fg);
+        font-weight: 500;
+        padding-left: 8px;
+        border-bottom-color: var(--accent);
+    }
+
+    .mm-room-btn.active .mono {
+        color: var(--accent);
+    }
+
+    .mm-controls {
+        display: flex;
+        flex-direction: column;
+        border-top: 1px solid var(--border);
+        margin-bottom: 14px;
+    }
+
+    .mm-ctrl {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 4px;
+        border-bottom: 1px solid var(--border);
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .mm-ctrl strong {
+        color: var(--fg);
+        font-weight: 500;
+        text-transform: lowercase;
+    }
+
+    .mm-ctrl[data-active="true"] strong {
+        color: var(--accent);
+    }
+
+    .mm-accent-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 4px;
         font-size: 12px;
     }
 
-    .map-pill {
-        margin-left: 0;
-        padding: 4px 7px;
-        font-size: 10.5px;
+    .mm-swatches {
+        display: flex;
+        align-items: center;
+        gap: 10px;
     }
 
-    .accent-popover {
-        right: 0;
-        top: calc(100% + 8px);
+    .mm-swatches .swatch {
+        width: 20px;
+        height: 20px;
     }
 
     .stage {

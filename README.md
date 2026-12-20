@@ -16,8 +16,9 @@ Monochrome, zero-scroll spatial portfolio for **Avinash Sangisetti** (AI Enginee
 
 ```
 my_portfolio/
-├── index.html       # 100vh spatial shell (4 distinct non-repeating views)
-├── style.css        # Monochrome design system, mobile swipe tabs & print CSS
+├── index.html       # Centered elevated frame (2x2 spatial map + mobile menu)
+├── style.css        # Monochrome design system, rim lighting, mobile menu & print CSS
+├── sw.js            # Stale-while-revalidate Service Worker for offline/instant loads
 ├── js/
 │   ├── main.js      # Spatial view router, keyboard/swipe nav, clock & theme
 │   ├── config.js    # Constants & offline fallback

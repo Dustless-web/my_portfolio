@@ -1,5 +1,7 @@
 // ==========================================================================
-// DATA-DRIVEN ASCII RENDERERS: REPO SPECIMEN & MONTHLY BAR CHART
+// DATA-DRIVEN ASCII SPECIMENS & HIGH-PERFORMANCE INTERACTIVE ASCII BACKDROP
+// Features: #frame occlusion culling, pre-cached color palettes (zero GC),
+// hardware-adaptive grid/DPR, and live frame-time self-throttling.
 // ==========================================================================
 
 import { CONFIG } from './config.js';
@@ -59,43 +61,23 @@ export function renderRepoSpecimen(preEl, repo, languages) {
     ].join('\n');
 }
 
-export function renderMonthlyAsciiChart(preEl, days) {
-    if (!preEl || !days?.length) return;
-
-    const buckets = new Map();
-    days.forEach(d => {
-        const key = d.date.slice(0, 7);
-        buckets.set(key, (buckets.get(key) || 0) + d.count);
-    });
-
-    const entries = Array.from(buckets.entries()).slice(-12);
-    const maxVal = Math.max(1, ...entries.map(([, c]) => c));
-    const barMax = window.innerWidth < 520 ? 18 : 34;
-
-    const lines = entries.map(([ym, count]) => {
-        const [yr, mo] = ym.split('-');
-        const label = `${CONFIG.monthNames[parseInt(mo, 10) - 1]} ${yr.slice(2)}`;
-        const filled = count > 0 ? Math.max(1, Math.round((count / maxVal) * barMax)) : 0;
-        const bar = '█'.repeat(filled) + '·'.repeat(barMax - filled);
-        return `${label}  ${bar}  ${String(count).padStart(3, ' ')}`;
-    });
-
-    preEl.textContent = lines.join('\n');
-}
-
-// Organic constellation of randomly scattered, tilted ASCII eyes around the centered frame
-// Non-overlapping Poisson-style placement, varied sizes, independent cursor tracking & blinking
 export function initAmbientAsciiBackground(canvas) {
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) return;
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isLowPower =
+        (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 4) ||
+        Boolean(navigator.connection?.saveData);
+
     const ramp = " .',;:clodxkO0KXNWM";
-    const cellW = 5.8;
-    const cellH = 9;
+    const bgGlyphs = ['·', '.', ':', '+'];
+    const shaderGlyphs = ' .·:-=+*#%@';
 
     let w = 0, h = 0;
+    let cellW = 6, cellH = 9.2;
     let t = 0;
     let bgStyle = 'eyes'; // 'eyes' | 'topo' | 'rain' | 'orbit' | 'none'
     let mouseX = window.innerWidth * 0.5;
@@ -103,9 +85,17 @@ export function initAmbientAsciiBackground(canvas) {
     let smoothMx = mouseX;
     let smoothMy = mouseY;
     let customAccentRgb = null;
+    let frameRect = { left: 0, right: 0, top: 0, bottom: 0 };
     let eyes = [];
     const ripples = [];
     const trail = [];
+
+    // Pre-cached 12-level RGBA palettes to avoid thousands of string allocations per frame
+    const PALETTE_STEPS = 12;
+    let basePalette = [];
+    let accentPalette = [];
+    let lastIsInv = null;
+    let lastAccentKey = null;
 
     function hexToRgbString(hex) {
         const clean = String(hex || '').replace('#', '');
@@ -116,8 +106,30 @@ export function initAmbientAsciiBackground(canvas) {
         return Number.isNaN(r) ? null : `${r}, ${g}, ${b}`;
     }
 
+    function ensurePalettes(isInv) {
+        const accentRgb = customAccentRgb || (isInv ? '200, 68, 38' : '232, 93, 63');
+        if (lastIsInv === isInv && lastAccentKey === accentRgb) return;
+        lastIsInv = isInv;
+        lastAccentKey = accentRgb;
+        const baseRgb = isInv ? '17, 17, 16' : '238, 238, 236';
+
+        basePalette = [];
+        accentPalette = [];
+        for (let i = 0; i < PALETTE_STEPS; i++) {
+            const a = ((i + 1) / PALETTE_STEPS) * 0.92;
+            basePalette.push(`rgba(${baseRgb}, ${a.toFixed(2)})`);
+            accentPalette.push(`rgba(${accentRgb}, ${a.toFixed(2)})`);
+        }
+    }
+
+    function getColor(alpha, useAccent) {
+        const idx = Math.max(0, Math.min(PALETTE_STEPS - 1, Math.floor((alpha / 0.92) * PALETTE_STEPS)));
+        return useAccent ? accentPalette[idx] : basePalette[idx];
+    }
+
     function setAccent(hex) {
         customAccentRgb = hexToRgbString(hex);
+        lastAccentKey = null;
         draw();
     }
 
@@ -126,60 +138,73 @@ export function initAmbientAsciiBackground(canvas) {
         draw();
     }
 
-    // Randomly scatter smaller, tilted, non-overlapping eyes outside #frame
-    function layoutEyes() {
+    function measureFrame() {
         const frame = document.getElementById('frame');
-        const rect = frame ? frame.getBoundingClientRect() : {
-            left: w * 0.2, right: w * 0.8, top: h * 0.18, bottom: h * 0.82
-        };
+        if (frame) {
+            const r = frame.getBoundingClientRect();
+            frameRect = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        } else {
+            frameRect = { left: w * 0.2, right: w * 0.8, top: h * 0.18, bottom: h * 0.82 };
+        }
+    }
+
+    // Fast AABB occlusion check: skip rendering ASCII characters hidden behind opaque #frame
+    function isBehindFrame(x, y) {
+        return x > frameRect.left + 8 && x < frameRect.right - 8 &&
+               y > frameRect.top + 8 && y < frameRect.bottom - 8;
+    }
+
+    function layoutEyes() {
+        measureFrame();
+
+        // On compact phones where #frame fills almost 100% of the screen, skip eyes (0% wasted CPU)
+        if (w <= 860) {
+            eyes = [];
+            return;
+        }
 
         const placed = [];
-        const targetCount = w < 640 ? 6 : w < 1100 ? 12 : 20;
-        const maxAttempts = 650;
-        const framePad = 12;
+        const targetCount = isLowPower ? 10 : w < 1180 ? 12 : 18;
+        const maxAttempts = 500;
+        const framePad = 14;
 
         for (let attempt = 0; attempt < maxAttempts && placed.length < targetCount; attempt++) {
-            // Mix of small and medium eyes (decreasing size as more get placed)
-            const sizeBias = Math.max(0.4, 1 - placed.length / (targetCount * 1.35));
-            const rx = 34 + Math.random() * 40 * sizeBias;
+            const sizeBias = Math.max(0.42, 1 - placed.length / (targetCount * 1.35));
+            const rx = 34 + Math.random() * 38 * sizeBias;
             const ry = rx * (0.48 + Math.random() * 0.08);
             const boundR = rx * 1.15;
 
             const cx = boundR * 0.7 + Math.random() * Math.max(10, w - boundR * 1.4);
             const cy = ry * 1.1 + Math.random() * Math.max(10, h - ry * 2.2);
 
-            // Reject if overlapping the centered #frame
             const hitsFrame =
-                cx + rx * 0.92 > rect.left - framePad &&
-                cx - rx * 0.92 < rect.right + framePad &&
-                cy + ry * 1.15 > rect.top - framePad &&
-                cy - ry * 1.15 < rect.bottom + framePad;
+                cx + rx * 0.94 > frameRect.left - framePad &&
+                cx - rx * 0.94 < frameRect.right + framePad &&
+                cy + ry * 1.15 > frameRect.top - framePad &&
+                cy - ry * 1.15 < frameRect.bottom + framePad;
             if (hitsFrame) continue;
 
-            // Reject if overlapping any already placed eye
             let overlaps = false;
             for (let i = 0; i < placed.length; i++) {
                 const o = placed[i];
-                const dist = Math.hypot(cx - o.cx, cy - o.cy);
-                if (dist < (rx + o.rx) * 0.88) {
+                if (Math.hypot(cx - o.cx, cy - o.cy) < (rx + o.rx) * 0.88) {
                     overlaps = true;
                     break;
                 }
             }
             if (overlaps) continue;
 
-            const angle = (Math.random() - 0.5) * 0.96; // ~ -27° to +27°
+            const angle = (Math.random() - 0.5) * 0.96;
             placed.push({
                 cx, cy, rx, ry,
-                angle,
                 cosT: Math.cos(-angle),
                 sinT: Math.sin(-angle),
                 flipLash: Math.random() < 0.5 ? 1 : -1,
                 gx: 0, gy: 0,
-                ease: 0.1 + Math.random() * 0.08,
+                ease: 0.12 + Math.random() * 0.07,
                 blink: 0,
                 blinkPhase: 0,
-                nextBlink: performance.now() + 1200 + Math.random() * 5500
+                nextBlink: performance.now() + 1400 + Math.random() * 5400
             });
         }
 
@@ -187,68 +212,75 @@ export function initAmbientAsciiBackground(canvas) {
     }
 
     function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         w = window.innerWidth;
         h = window.innerHeight;
-        canvas.width = w * dpr;
-        canvas.height = h * dpr;
+        // Cap DPR at 1 on mobile or low-power devices (up to 4x fewer canvas pixels)
+        const dpr = (w <= 860 || isLowPower) ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+        cellW = isLowPower ? 7 : 6;
+        cellH = isLowPower ? 10.5 : 9.2;
+
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         layoutEyes();
+        draw();
     }
 
     resize();
-    window.addEventListener('resize', resize);
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resize, 120);
+    });
 
     window.addEventListener('mousemove', (e) => {
         mouseX = e.clientX;
         mouseY = e.clientY;
-        trail.push({ x: mouseX, y: mouseY, life: 1 });
-        if (trail.length > 12) trail.shift();
-    });
-
-    window.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 1) {
-            mouseX = e.touches[0].clientX;
-            mouseY = e.touches[0].clientY;
+        if (bgStyle !== 'eyes') {
+            trail.push({ x: mouseX, y: mouseY, life: 1 });
+            if (trail.length > 10) trail.shift();
         }
     }, { passive: true });
 
     function triggerBlinkAll(clientX, clientY) {
         if (typeof clientX === 'number' && typeof clientY === 'number') {
             ripples.push({ x: clientX, y: clientY, r: 0, strength: 1 });
-            if (ripples.length > 4) ripples.shift();
+            if (ripples.length > 3) ripples.shift();
         }
-        if (prefersReduced) return;
+        if (prefersReduced || !eyes.length) return;
         eyes.forEach((eye) => {
             setTimeout(() => {
                 if (eye.blinkPhase === 0) eye.blinkPhase = 0.001;
-            }, Math.random() * 180);
+            }, Math.random() * 160);
         });
     }
 
-    // Subtle interactive ASCII field behind the eyes (sparing eye sockets for crispness)
-    function drawBackdrop(baseRgb, accentRgb, isInv) {
+    function drawBackdrop(isInv) {
         smoothMx += (mouseX - smoothMx) * 0.1;
         smoothMy += (mouseY - smoothMy) * 0.1;
 
         for (let i = ripples.length - 1; i >= 0; i--) {
-            ripples[i].r += 11;
+            ripples[i].r += 12;
             ripples[i].strength *= 0.945;
             if (ripples[i].strength < 0.04) ripples.splice(i, 1);
         }
 
-        const stepX = 22;
-        const stepY = 24;
-        const bgGlyphs = ['·', '.', ':', '+'];
+        const stepX = isLowPower ? 26 : 22;
+        const stepY = isLowPower ? 28 : 24;
         ctx.font = '10px "IBM Plex Mono", monospace';
+        let lastStyle = '';
 
         for (let y = 10; y < h; y += stepY) {
             for (let x = 10; x < w; x += stepX) {
-                // Keep eye sockets clean so the eyes pop clearly above the backdrop
+                if (isBehindFrame(x, y)) continue;
+
                 let insideEye = false;
                 for (let e = 0; e < eyes.length; e++) {
                     const eye = eyes[e];
-                    if (Math.hypot(x - eye.cx, y - eye.cy) < eye.rx * 1.05) {
+                    const dx = x - eye.cx;
+                    const dy = y - eye.cy;
+                    const r = eye.rx * 1.05;
+                    if (dx * dx + dy * dy < r * r) {
                         insideEye = true;
                         break;
                     }
@@ -257,7 +289,7 @@ export function initAmbientAsciiBackground(canvas) {
 
                 const wave = Math.sin(x * 0.009 + t) * Math.cos(y * 0.009 - t * 0.7) * 0.5 + 0.5;
                 const dCursor = Math.hypot(x - smoothMx, y - smoothMy);
-                const cursorBoost = dCursor < 180 ? (1 - dCursor / 180) * 0.85 : 0;
+                const cursorBoost = dCursor < 175 ? (1 - dCursor / 175) * 0.82 : 0;
 
                 let rippleBoost = 0;
                 for (let r = 0; r < ripples.length; r++) {
@@ -271,15 +303,17 @@ export function initAmbientAsciiBackground(canvas) {
 
                 const ch = bgGlyphs[Math.min(bgGlyphs.length - 1, Math.floor(energy * bgGlyphs.length))];
                 const alpha = Math.min(0.5, (isInv ? 0.11 : 0.13) + energy * 0.22 + rippleBoost * 0.24);
-                const useAccent = rippleBoost > 0.24;
-                ctx.fillStyle = `rgba(${useAccent ? accentRgb : baseRgb}, ${alpha.toFixed(2)})`;
+                const style = getColor(alpha, rippleBoost > 0.24);
+                if (style !== lastStyle) {
+                    ctx.fillStyle = style;
+                    lastStyle = style;
+                }
                 ctx.fillText(ch, x, y);
             }
         }
     }
 
-    function drawEye(eye, now, baseRgb, accentRgb, isInv) {
-        // Transform cursor vector into THIS eye's tilted local coordinate space
+    function drawEye(eye, now, isInv) {
         const rawDx = mouseX - eye.cx;
         const rawDy = mouseY - eye.cy;
         const localDx = rawDx * eye.cosT - rawDy * eye.sinT;
@@ -287,27 +321,23 @@ export function initAmbientAsciiBackground(canvas) {
         const distMouse = Math.hypot(localDx, localDy) || 1;
         const reach = Math.min(1, distMouse / 220);
 
-        const targetGx = (localDx / distMouse) * reach * 0.34;
-        const targetGy = (localDy / distMouse) * reach * 0.24;
+        eye.gx += ((localDx / distMouse) * reach * 0.34 - eye.gx) * eye.ease;
+        eye.gy += ((localDy / distMouse) * reach * 0.24 - eye.gy) * eye.ease;
 
-        eye.gx += (targetGx - eye.gx) * eye.ease;
-        eye.gy += (targetGy - eye.gy) * eye.ease;
-
-        // Autonomous staggered blinking
         if (eye.blinkPhase > 0) {
-            eye.blinkPhase += 0.13;
+            eye.blinkPhase += 0.14;
             eye.blink = Math.sin(Math.min(1, eye.blinkPhase) * Math.PI);
             if (eye.blinkPhase >= 1) {
                 eye.blinkPhase = 0;
                 eye.blink = 0;
-                eye.nextBlink = now + 2600 + Math.random() * 5200;
+                eye.nextBlink = now + 2800 + Math.random() * 5200;
             }
         } else if (!prefersReduced && now > eye.nextBlink) {
             eye.blinkPhase = 0.001;
         }
 
         const open = Math.max(0.05, 1 - eye.blink * 0.95);
-        const bound = eye.rx * 1.32;
+        const bound = eye.rx * 1.28;
         const startCol = Math.max(0, Math.floor((eye.cx - bound) / cellW));
         const endCol = Math.min(Math.ceil(w / cellW), Math.ceil((eye.cx + bound) / cellW));
         const startRow = Math.max(0, Math.floor((eye.cy - bound) / cellH));
@@ -315,25 +345,27 @@ export function initAmbientAsciiBackground(canvas) {
 
         const irisR = 0.48;
         const pupilR = 0.22;
+        let lastStyle = '';
 
         for (let row = startRow; row <= endRow; row++) {
-            const dy = row * cellH + cellH * 0.5 - eye.cy;
+            const py = row * cellH + cellH * 0.5;
+            const dy = py - eye.cy;
 
             for (let col = startCol; col <= endCol; col++) {
-                const dx = col * cellW + cellW * 0.5 - eye.cx;
+                const px = col * cellW + cellW * 0.5;
+                if (isBehindFrame(px, py)) continue;
+                const dx = px - eye.cx;
 
-                // Rotate pixel into eye's tilted local space
                 const rxLocal = dx * eye.cosT - dy * eye.sinT;
                 const ryLocal = dx * eye.sinT + dy * eye.cosT;
 
                 const nx = rxLocal / eye.rx;
                 const ny = ryLocal / eye.ry;
                 const ax = Math.abs(nx);
+                if (ax > 1.24 || Math.abs(ny) > 1.42) continue;
 
-                if (ax > 1.25 || Math.abs(ny) > 1.45) continue;
-
-                const u = Math.min(1, ax);
-                const arch = Math.pow(Math.max(0, 1 - u * u), 0.78);
+                const u = ax < 1 ? ax : 1;
+                const arch = Math.pow(1 - u * u, 0.78);
                 const topLid = -arch * 0.86 * open;
                 const botLid = arch * 0.72 * open;
 
@@ -346,13 +378,11 @@ export function initAmbientAsciiBackground(canvas) {
                     const dist = Math.hypot(ix, iy);
 
                     if (dist < pupilR) {
-                        const glint = Math.hypot(ix + 0.08, iy + 0.08);
-                        lum = glint < 0.07 ? 0.94 : 0.0;
+                        lum = Math.hypot(ix + 0.08, iy + 0.08) < 0.07 ? 0.94 : 0;
                     } else if (dist < irisR) {
                         const tRing = (dist - pupilR) / (irisR - pupilR);
-                        const angle = Math.atan2(iy, ix);
-                        const radial = Math.sin(angle * 14) * 0.09;
-                        const upperBoost = Math.max(0, -iy) * 0.22;
+                        const radial = Math.sin(Math.atan2(iy, ix) * 14) * 0.09;
+                        const upperBoost = iy < 0 ? -iy * 0.22 : 0;
                         lum = Math.max(0.24, Math.min(1, 0.88 - tRing * 0.36 + radial + upperBoost));
                         useAccent = tRing > 0.28 && tRing < 0.78;
                     } else {
@@ -368,28 +398,29 @@ export function initAmbientAsciiBackground(canvas) {
                     const distBot = ny >= botLid ? (ny - botLid) : 99;
                     const lashSide = nx * eye.flipLash;
 
-                    if (ax <= 1.04 && distTop < 0.56) {
+                    if (ax <= 1.04 && distTop < 0.54) {
                         lum = Math.exp(-Math.pow(distTop * 4.4, 1.6)) * (1 - ax * 0.45) * 0.96;
-                    } else if (ax <= 1.0 && distBot < 0.48) {
+                    } else if (ax <= 1.0 && distBot < 0.46) {
                         lum = Math.exp(-Math.pow(distBot * 4.8, 1.5)) * (1 - ax * 0.5) * 0.62;
                     } else if (lashSide < -0.9 && lashSide > -1.22 && ny > -0.15 && ny < 0.45) {
-                        const wisp = Math.sin((ny + lashSide * 0.6) * 18);
-                        if (wisp > 0.45) lum = (1.22 + lashSide) * 1.1;
+                        if (Math.sin((ny + lashSide * 0.6) * 18) > 0.45) lum = (1.22 + lashSide) * 1.1;
                     }
                 }
 
                 if (lum < 0.09) continue;
                 const idx = Math.max(1, Math.min(ramp.length - 1, Math.floor(lum * ramp.length)));
-                const ch = ramp[idx];
                 const alpha = Math.min(0.92, (isInv ? 0.25 : 0.28) + lum * (isInv ? 0.6 : 0.66));
-                ctx.fillStyle = `rgba(${useAccent ? accentRgb : baseRgb}, ${alpha.toFixed(2)})`;
-                ctx.fillText(ch, col * cellW, row * cellH);
+                const style = getColor(alpha, useAccent);
+                if (style !== lastStyle) {
+                    ctx.fillStyle = style;
+                    lastStyle = style;
+                }
+                ctx.fillText(ramp[idx], col * cellW, row * cellH);
             }
         }
     }
 
-    // Alternate full-viewport ASCII shaders: 'topo', 'rain', 'orbit'
-    function drawShaderField(baseRgb, accentRgb, isInv) {
+    function drawShaderField(isInv) {
         smoothMx += (mouseX - smoothMx) * 0.1;
         smoothMy += (mouseY - smoothMy) * 0.1;
 
@@ -403,18 +434,19 @@ export function initAmbientAsciiBackground(canvas) {
             if (ripples[i].strength < 0.04) ripples.splice(i, 1);
         }
 
-        const stepX = 14;
-        const stepY = 18;
-        const glyphs = ' .·:-=+*#%@';
+        const stepX = (w <= 860 || isLowPower) ? 18 : 15;
+        const stepY = (w <= 860 || isLowPower) ? 22 : 19;
         const aspect = w / Math.max(1, h);
         const mxN = smoothMx / Math.max(1, w);
         const myN = smoothMy / Math.max(1, h);
         const cols = Math.ceil(w / stepX);
         ctx.font = '11px "IBM Plex Mono", monospace';
+        let lastStyle = '';
 
         for (let y = 0; y < h; y += stepY) {
             const ny = y / Math.max(1, h);
             for (let x = 0; x < w; x += stepX) {
+                if (isBehindFrame(x, y)) continue;
                 const nx = x / Math.max(1, w);
                 let v = 0;
 
@@ -454,13 +486,15 @@ export function initAmbientAsciiBackground(canvas) {
                 }
 
                 const energy = Math.min(0.99, v * 0.82 + boost * 0.6 + rippleHit * 0.85);
-                const idx = Math.floor(energy * glyphs.length);
-                const ch = glyphs[idx];
+                const ch = shaderGlyphs[Math.floor(energy * shaderGlyphs.length)];
                 if (ch === ' ') continue;
 
                 const alpha = Math.min(0.62, (isInv ? 0.08 : 0.09) + energy * 0.28 + rippleHit * 0.24);
-                const useAccent = rippleHit > 0.25;
-                ctx.fillStyle = `rgba(${useAccent ? accentRgb : baseRgb}, ${alpha.toFixed(2)})`;
+                const style = getColor(alpha, rippleHit > 0.25);
+                if (style !== lastStyle) {
+                    ctx.fillStyle = style;
+                    lastStyle = style;
+                }
                 ctx.fillText(ch, x, y);
             }
         }
@@ -473,30 +507,36 @@ export function initAmbientAsciiBackground(canvas) {
         ctx.textBaseline = 'top';
 
         if (bgStyle === 'none') return;
-
-        const baseRgb = isInv ? '17, 17, 16' : '238, 238, 236';
-        const accentRgb = customAccentRgb || (isInv ? '200, 68, 38' : '232, 93, 63');
+        ensurePalettes(isInv);
 
         if (bgStyle === 'eyes') {
-            drawBackdrop(baseRgb, accentRgb, isInv);
-            ctx.font = '8.5px "IBM Plex Mono", monospace';
-            for (let i = 0; i < eyes.length; i++) {
-                drawEye(eyes[i], now, baseRgb, accentRgb, isInv);
+            drawBackdrop(isInv);
+            if (eyes.length) {
+                ctx.font = `${isLowPower ? 9.5 : 8.5}px "IBM Plex Mono", monospace`;
+                for (let i = 0; i < eyes.length; i++) {
+                    drawEye(eyes[i], now, isInv);
+                }
             }
         } else {
-            drawShaderField(baseRgb, accentRgb, isInv);
+            drawShaderField(isInv);
         }
     }
 
-    draw();
-
+    // Self-throttling RAF loop: automatically adapts frame interval on slower CPUs
     if (!prefersReduced) {
         let last = 0;
+        let frameBudgetMs = (w <= 860 || isLowPower) ? 62 : 40;
+
         function tick(now) {
-            if (document.visibilityState === 'visible' && now - last >= 36) {
+            if (document.visibilityState === 'visible' && bgStyle !== 'none' && now - last >= frameBudgetMs) {
                 last = now;
-                t += 0.025;
+                t += 0.026;
+                const t0 = performance.now();
                 draw();
+                const cost = performance.now() - t0;
+                // Automatically back off frame rate if a slow device takes > 11ms to paint
+                if (cost > 11 && frameBudgetMs < 110) frameBudgetMs = Math.min(110, frameBudgetMs + 6);
+                else if (cost < 5 && frameBudgetMs > (isLowPower ? 62 : 40)) frameBudgetMs -= 2;
             }
             requestAnimationFrame(tick);
         }
