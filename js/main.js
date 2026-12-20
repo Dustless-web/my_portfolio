@@ -5,7 +5,7 @@
 import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js?v=15';
 import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js?v=14';
 import { createReadmeDrawer } from './readme.js';
-import { createResumeDrawer } from './drawers.js?v=16';
+import { createResumeDrawer, createContactDrawer } from './drawers.js?v=17';
 import { createSoundEngine } from './sound.js?v=16';
 import { initAsciiCursor } from './cursor.js?v=13';
 
@@ -421,6 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const h = window.location.hash.replace('#', '').toLowerCase();
         if (ROOMS[h]) switchView(h, false);
         else if (h === 'resume') resumeDrawer.open();
+        else if (h === 'contact') contactDrawer.open();
     });
 
     // Touch swipe on mobile
@@ -443,17 +444,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
 
     // ----------------------------------------------------------------------
-    // 5. LIVE README & RESUME DRAWERS + 2D KEYBOARD SHORTCUTS
+    // 5. LIVE README, RESUME & CONTACT DRAWERS + 2D KEYBOARD SHORTCUTS
     // ----------------------------------------------------------------------
     const readmeDrawer = createReadmeDrawer();
     const resumeDrawer = createResumeDrawer({
+        onOpen: () => sound.tick()
+    });
+    const contactDrawer = createContactDrawer({
+        onCopy: (val, msg) => copyText(val, msg),
+        onToast: (msg) => showToast(msg),
         onOpen: () => sound.tick()
     });
 
     function anyDrawerOpen() {
         return Boolean(
             document.getElementById('readme-drawer')?.classList.contains('open') ||
-            resumeDrawer.isOpen()
+            resumeDrawer.isOpen() ||
+            contactDrawer.isOpen()
         );
     }
 
@@ -461,8 +468,19 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => {
             if (mobileMenuOpen) setMobileMenu(false);
             closeTunePopover();
+            contactDrawer.close();
             readmeDrawer.close();
             resumeDrawer.open();
+        });
+    });
+
+    document.querySelectorAll('[data-open-contact]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (mobileMenuOpen) setMobileMenu(false);
+            closeTunePopover();
+            resumeDrawer.close();
+            readmeDrawer.close();
+            contactDrawer.open();
         });
     });
 
@@ -470,6 +488,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Escape') {
             readmeDrawer.close();
             resumeDrawer.close();
+            contactDrawer.close();
             closeTunePopover();
             if (mobileMenuOpen) setMobileMenu(false);
             if (mapOpen) setMapOpen(false);
@@ -581,12 +600,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Respect initial URL hash (#projects, #activity, #background, #resume)
+    // Respect initial URL hash (#projects, #activity, #background, #resume, #contact)
     const initialHash = window.location.hash.replace('#', '').toLowerCase();
     if (ROOMS[initialHash] && initialHash !== 'overview') {
         switchView(initialHash, false);
     } else if (initialHash === 'resume') {
         setTimeout(() => resumeDrawer.open(), 120);
+    } else if (initialHash === 'contact') {
+        setTimeout(() => contactDrawer.open(), 120);
     }
 
     // Register Service Worker for instant repeat loads & offline resilience

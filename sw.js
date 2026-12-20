@@ -2,20 +2,20 @@
 // STALE-WHILE-REVALIDATE SERVICE WORKER — INSTANT LOADS & OFFLINE SUPPORT
 // ==========================================================================
 
-const CACHE_NAME = 'avinash-portfolio-v16';
+const CACHE_NAME = 'avinash-portfolio-v17';
 const APP_SHELL = [
     './',
     './index.html',
-    './style.css?v=16',
+    './style.css?v=17',
     './avatar.png',
     './manifest.webmanifest',
-    './js/main.js?v=16',
+    './js/main.js?v=17',
     './js/config.js?v=13',
     './js/utils.js',
     './js/ascii.js?v=15',
     './js/github.js?v=14',
     './js/readme.js',
-    './js/drawers.js?v=16',
+    './js/drawers.js?v=17',
     './js/sound.js?v=16',
     './js/cursor.js?v=13'
 ];
