@@ -2,22 +2,22 @@
 // STALE-WHILE-REVALIDATE SERVICE WORKER — INSTANT LOADS & OFFLINE SUPPORT
 // ==========================================================================
 
-const CACHE_NAME = 'avinash-portfolio-v17';
+const CACHE_NAME = 'avinash-portfolio-v18';
 const APP_SHELL = [
     './',
     './index.html',
-    './style.css?v=17',
+    './style.css?v=18',
     './avatar.png',
     './manifest.webmanifest',
-    './js/main.js?v=17',
-    './js/config.js?v=13',
+    './js/main.js?v=18',
+    './js/config.js?v=18',
     './js/utils.js',
     './js/ascii.js?v=15',
-    './js/github.js?v=14',
-    './js/readme.js',
-    './js/drawers.js?v=17',
+    './js/github.js?v=18',
+    './js/readme.js?v=18',
+    './js/drawers.js?v=18',
     './js/sound.js?v=16',
-    './js/cursor.js?v=13'
+    './js/cursor.js?v=18'
 ];
 
 self.addEventListener('install', (event) => {

@@ -53,11 +53,15 @@ export function initAsciiCursor() {
             snappedEl = null;
             return;
         }
-        if (r.width <= 210 && r.height <= 48) {
+        if (r.width <= 220 && r.height <= 48) {
+            const isTab = snappedEl.classList.contains('snav-btn');
+            const isBoxed = snappedEl.matches('.map-pill, .tune-btn, .topic-chip, .cf-submit, .cf-copy, .res-dl-btn, .tune-row, .mm-room-btn, .mm-ctrl');
+            const padX = isTab ? 10 : isBoxed ? 12 : 14;
+            const padY = isTab ? 10 : isBoxed ? 10 : 10;
             targetBx = r.left + r.width / 2;
-            targetBy = r.top + r.height / 2;
-            targetBw = r.width + 10;
-            targetBh = r.height + 8;
+            targetBy = r.top + r.height / 2 + (isTab ? 1 : 0);
+            targetBw = Math.max(r.width + padX, 28);
+            targetBh = Math.max(r.height + padY, 26);
         } else {
             targetBx = mx;
             targetBy = my;
@@ -89,7 +93,7 @@ export function initAsciiCursor() {
     }, { passive: true });
 
     document.addEventListener('mouseover', (e) => {
-        if (e.target.closest('iframe, input[type="text"], input[type="email"], textarea')) {
+        if (e.target.closest('iframe, object, embed, input[type="text"], input[type="email"], textarea')) {
             root.classList.remove('visible', 'hovering');
             snappedEl = null;
             return;

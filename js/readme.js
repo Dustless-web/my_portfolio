@@ -2,7 +2,7 @@
 // LIVE GITHUB README READER — SWR CACHED + SAFE MINIMAL MARKDOWN RENDERER
 // ==========================================================================
 
-import { CONFIG } from './config.js';
+import { CONFIG } from './config.js?v=18';
 import { escapeHtml, fetchJson, readCache, writeCache, isCacheFresh } from './utils.js';
 
 const USER = CONFIG.githubUser;
@@ -103,7 +103,7 @@ export function createReadmeDrawer() {
             <div class="readme-top mono">
                 <span id="readme-repo-name">README.md</span>
                 <div class="readme-top-actions">
-                    <a href="#" id="readme-gh-link" target="_blank" rel="noopener noreferrer">[github ↗]</a>
+                    <a href="https://github.com/${USER}" id="readme-gh-link" target="_blank" rel="noopener noreferrer">[github ↗]</a>
                     <button type="button" data-close-readme>[close · esc]</button>
                 </div>
             </div>

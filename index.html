@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"></noscript>
-    <link rel="stylesheet" href="style.css?v=17">
+    <link rel="stylesheet" href="style.css?v=18">
 
     <script>
         try {
@@ -189,18 +189,6 @@
                                     <div class="skeleton-row"><div class="skel-line w-40"></div><div class="skel-line w-85"></div></div>
                                     <div class="skeleton-row"><div class="skel-line w-40"></div><div class="skel-line w-85"></div></div>
                                 </div>
-
-                                <div class="archive-block">
-                                    <div class="sub-head mono">
-                                        <span>ALL REPOSITORIES</span>
-                                        <span class="muted" id="repo-count">loading...</span>
-                                    </div>
-                                    <div class="filter-bar" id="repo-filters" aria-label="Filter repositories by language"></div>
-                                    <div class="repo-archive" id="repo-archive" aria-live="polite">
-                                        <div class="skeleton-feed"></div>
-                                        <div class="skeleton-feed"></div>
-                                    </div>
-                                </div>
                             </div>
 
                             <div class="specimen-col">
@@ -211,6 +199,18 @@
                                     </div>
                                     <pre id="work-ascii" aria-hidden="true"></pre>
                                 </div>
+                            </div>
+                        </div>
+
+                        <div class="archive-block">
+                            <div class="sub-head mono">
+                                <span>ALL REPOSITORIES</span>
+                                <span class="muted" id="repo-count">loading...</span>
+                            </div>
+                            <div class="filter-bar" id="repo-filters" aria-label="Filter repositories by language"></div>
+                            <div class="repo-archive" id="repo-archive" aria-live="polite">
+                                <div class="skeleton-feed"></div>
+                                <div class="skeleton-feed"></div>
                             </div>
                         </div>
                     </section>
@@ -342,6 +342,6 @@
 
     <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="js/main.js?v=17"></script>
+    <script type="module" src="js/main.js?v=18"></script>
 </body>
 </html>

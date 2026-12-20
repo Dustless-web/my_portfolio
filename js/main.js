@@ -3,11 +3,11 @@
 // ==========================================================================
 
 import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js?v=15';
-import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js?v=14';
-import { createReadmeDrawer } from './readme.js';
-import { createResumeDrawer, createContactDrawer } from './drawers.js?v=17';
+import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js?v=18';
+import { createReadmeDrawer } from './readme.js?v=18';
+import { createResumeDrawer, createContactDrawer } from './drawers.js?v=18';
 import { createSoundEngine } from './sound.js?v=16';
-import { initAsciiCursor } from './cursor.js?v=13';
+import { initAsciiCursor } from './cursor.js?v=18';
 
 const EMAIL = 'avinashsangisetti@gmail.com';
 const VIEWS = ['overview', 'projects', 'activity', 'background'];
@@ -342,7 +342,12 @@ document.addEventListener('DOMContentLoaded', () => {
     function setMapOpen(open) {
         mapOpen = open;
         stageEl?.classList.toggle('map-open', open);
-        mapToggleBtn?.setAttribute('aria-pressed', String(open));
+        if (mapToggleBtn) {
+            mapToggleBtn.setAttribute('aria-pressed', String(open));
+            const tip = open ? 'Return to active room (Space or Esc)' : 'Zoom out to 2×2 map (Space)';
+            mapToggleBtn.title = tip;
+            mapToggleBtn.setAttribute('aria-label', tip);
+        }
         sound.tick();
     }
 
@@ -364,8 +369,10 @@ document.addEventListener('DOMContentLoaded', () => {
             el.classList.toggle('active', match);
             if (match && nextId === 'activity') {
                 const scroller = el.querySelector('.contrib-scroll');
-                if (scroller && scroller.scrollWidth > scroller.clientWidth) {
+                if (scroller && scroller.scrollWidth > scroller.clientWidth + 4) {
                     scroller.scrollLeft = scroller.scrollWidth;
+                } else if (scroller) {
+                    scroller.scrollLeft = 0;
                 }
             }
         });

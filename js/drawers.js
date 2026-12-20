@@ -3,8 +3,9 @@
 // Reuses the monochrome slide-over drawer system with zero external libraries.
 // ==========================================================================
 
-import { CONFIG } from './config.js?v=13';
+import { CONFIG } from './config.js?v=18';
 
+const USER = CONFIG?.githubUser || 'Dustless-web';
 const EMAIL = CONFIG?.email || 'avinashsangisetti@gmail.com';
 const PHONE = CONFIG?.phone || '+91 7795150609';
 const RESUME_URL = CONFIG?.resumeUrl || 'resume.pdf?v=2';
@@ -15,7 +16,7 @@ const STRUCTURED_RESUME_HTML = `
         <div class="res-head">
             <div>
                 <h3>Avinash Sangisetti</h3>
-                <p class="mono muted">Bengaluru, KA · ${PHONE} · ${EMAIL}</p>
+                <p class="mono muted">Bengaluru, KA · ${PHONE} · <a href="mailto:${EMAIL}">${EMAIL}</a> · <a href="https://github.com/${USER}" target="_blank" rel="noopener noreferrer">GitHub ↗</a></p>
             </div>
             <a class="res-dl-btn mono" href="${RESUME_URL}" download="Avinash_Sangisetti_Resume.pdf">[download pdf ↓]</a>
         </div>
@@ -120,21 +121,36 @@ export function createResumeDrawer({ onOpen, onClose } = {}) {
     const bodyEl = drawer.querySelector('#resume-body');
     const modeBtn = drawer.querySelector('#resume-mode-btn');
     let currentMode = null; // 'pdf' | 'structured'
-    let iframeBuilt = false;
+    let pdfBuilt = false;
+
+    function buildPdfMarkup() {
+        return `
+            <object class="resume-frame" data="${RESUME_URL}#view=FitH" type="application/pdf" aria-label="Avinash Sangisetti Resume PDF">
+                <div class="resume-fallback mono">
+                    <p>Inline PDF preview isn't supported in this browser.</p>
+                    <div class="resume-fallback-actions">
+                        <button type="button" id="resume-fallback-structured">[view structured resume]</button>
+                        <a href="${RESUME_URL}" target="_blank" rel="noopener noreferrer">[open pdf ↗]</a>
+                        <a href="${RESUME_URL}" download="Avinash_Sangisetti_Resume.pdf">[download ↓]</a>
+                    </div>
+                </div>
+            </object>
+        `;
+    }
 
     function renderMode(mode) {
         currentMode = mode;
         if (mode === 'pdf') {
             modeBtn.textContent = '[structured]';
-            if (!iframeBuilt) {
-                bodyEl.innerHTML = `<iframe class="resume-frame" src="${RESUME_URL}#toolbar=0&view=FitH" title="Avinash Sangisetti Resume PDF" loading="lazy"></iframe>`;
-                iframeBuilt = true;
-            } else {
-                const frame = bodyEl.querySelector('.resume-frame');
-                const doc = bodyEl.querySelector('.res-doc');
-                if (frame) frame.hidden = false;
-                if (doc) doc.hidden = true;
+            if (!pdfBuilt) {
+                bodyEl.insertAdjacentHTML('afterbegin', buildPdfMarkup());
+                bodyEl.querySelector('#resume-fallback-structured')?.addEventListener('click', () => renderMode('structured'));
+                pdfBuilt = true;
             }
+            const frame = bodyEl.querySelector('.resume-frame');
+            const doc = bodyEl.querySelector('.res-doc');
+            if (frame) frame.hidden = false;
+            if (doc) doc.hidden = true;
         } else {
             modeBtn.textContent = '[pdf view]';
             const frame = bodyEl.querySelector('.resume-frame');
@@ -162,8 +178,8 @@ export function createResumeDrawer({ onOpen, onClose } = {}) {
 
     function open() {
         if (!currentMode) {
-            // Mobile browsers often clip embedded PDF iframes; default mobile to crisp structured view
-            renderMode(window.innerWidth <= 860 ? 'structured' : 'pdf');
+            const supportsInlinePdf = window.innerWidth > 860 && navigator.pdfViewerEnabled !== false;
+            renderMode(supportsInlinePdf ? 'pdf' : 'structured');
         }
         drawer.classList.add('open');
         drawer.setAttribute('aria-hidden', 'false');
