@@ -6,14 +6,16 @@ import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js';
 import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js';
 import { createReadmeDrawer } from './readme.js';
 import { createSoundEngine } from './sound.js';
+import { initAsciiCursor } from './cursor.js';
 
 const EMAIL = 'avinashsangisetti@gmail.com';
 const VIEWS = ['overview', 'projects', 'activity', 'background'];
 
 document.addEventListener('DOMContentLoaded', () => {
     // ----------------------------------------------------------------------
-    // 1. AMBIENT ASCII BACKGROUND, BG SELECTOR, SOUND SYNTH & INVERT THEME
+    // 1. CUSTOM ASCII RETICLE CURSOR, AMBIENT BACKDROP, BG SELECTOR & THEME
     // ----------------------------------------------------------------------
+    initAsciiCursor();
     const bgAscii = initAmbientAsciiBackground(document.getElementById('bg-ascii'));
     const sound = createSoundEngine(document.getElementById('music-btn'));
     const invertBtn = document.getElementById('invert-btn');

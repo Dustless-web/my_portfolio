@@ -24,7 +24,9 @@ my_portfolio/
 │   ├── utils.js     # HTML escaping, relative time, timeout fetch & SWR cache
 │   ├── ascii.js     # Data-driven repo language bars & 12-month ASCII bar chart
 │   ├── github.js    # Pinned repos, archive, 52-week heatmap & activity feed
-│   └── readme.js    # Live GitHub README.md slide-over reader
+│   ├── readme.js    # Live GitHub README.md slide-over reader
+│   ├── sound.js     # Generative Web Audio ambient music & UI micro-clicks
+│   └── cursor.js    # Custom ASCII reticle (+ -> [ ]) desktop cursor
 ├── avatar.png       # Transparent hand-drawn monochrome cartoon portrait
 ├── pfp.png          # Original portrait source
 ├── resume.pdf       # Downloadable resume

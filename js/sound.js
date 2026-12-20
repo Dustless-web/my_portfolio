@@ -28,7 +28,10 @@ export function createSoundEngine(musicBtn) {
     function updateButton() {
         if (!musicBtn) return;
         musicBtn.setAttribute('aria-pressed', String(playing));
-        musicBtn.textContent = playing ? `[music ${EQ_FRAMES[eqFrame]}]` : '[music]';
+        const compact = window.innerWidth <= 520;
+        musicBtn.textContent = playing
+            ? (compact ? `[${EQ_FRAMES[eqFrame]}]` : `[music ${EQ_FRAMES[eqFrame]}]`)
+            : '[music]';
     }
 
     function ensureContext() {

@@ -73,8 +73,8 @@ function renderMarkdown(md) {
             continue;
         }
 
-        // Skip raw markdown image badges (e.g. ![badge](...)) for clean monochrome reading
-        if (/^!\[.*\]\(.*\)$/.test(line)) continue;
+        // Skip raw markdown image badges (including linked badges [![...](...)](...))
+        if (/^(\[)?!\[.*\]\(.*\)(\]\(.*\))?$/.test(line)) continue;
 
         if (inList) { html.push('</ul>'); inList = false; }
         html.push(`<p>${inlineFormat(line)}</p>`);

@@ -249,9 +249,9 @@ export function initContributions({ gridEl, monthsEl, summaryEl, hoverEl, statsE
         if (summaryEl) summaryEl.textContent = `${total} contributions in the last 12 months`;
         if (statsEl) {
             statsEl.innerHTML = `
-                <span>total: <strong>${total}</strong></span>
-                <span>longest streak: <strong>${longestStreak}d</strong></span>
-                <span>best day: <strong>${peak.count}</strong></span>
+                <span>total <strong>${total}</strong></span>
+                <span>streak <strong>${longestStreak}d</strong></span>
+                <span>best <strong>${peak.count}</strong></span>
             `;
         }
 
