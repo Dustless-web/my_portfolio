@@ -2,7 +2,7 @@
 // ENTRYPOINT — CENTERED FRAME ROUTER, AMBIENT ASCII BACKDROP & GITHUB SYNC
 // ==========================================================================
 
-import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js?v=14';
+import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js?v=15';
 import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js?v=14';
 import { createReadmeDrawer } from './readme.js';
 import { createResumeDrawer, createContactDrawer } from './drawers.js?v=13';
@@ -306,41 +306,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('m-bg-btn')?.addEventListener('click', cycleBgStyle);
     document.getElementById('m-invert-btn')?.addEventListener('click', toggleTheme);
 
-    // Blueprint / X-Ray Inspection Mode (zero overhead when off)
-    const xrayHudEl = document.getElementById('xray-hud');
-    const mXrayVal = document.getElementById('m-xray-val');
-    let xrayOn = false;
-    let xrayTimer = null;
-
-    function updateXrayHud() {
-        if (!xrayOn || !xrayHudEl || !frameEl) return;
-        const r = frameEl.getBoundingClientRect();
-        const room = ROOMS[activeView] || ROOMS.overview;
-        const m = bgAscii?.getMetrics?.() || { paintMs: 0, fps: 0, bgStyle: 'eyes', eyesCount: 0, dpr: 1 };
-        const bgInfo = m.bgStyle === 'eyes' ? `eyes(${m.eyesCount})` : m.bgStyle;
-        xrayHudEl.textContent =
-            `XRAY // ${Math.round(r.width)}×${Math.round(r.height)} · (${room.col},${room.row}) · ${m.paintMs}ms · ~${m.fps}fps · ${bgInfo} · ${m.dpr}x · sw:v14`;
-    }
-
-    function setXray(on) {
-        xrayOn = Boolean(on);
-        document.documentElement.classList.toggle('xray-mode', xrayOn);
-        if (mXrayVal) mXrayVal.textContent = xrayOn ? 'on' : 'off';
-        if (xrayHudEl) xrayHudEl.setAttribute('aria-hidden', String(!xrayOn));
-        clearInterval(xrayTimer);
-        if (xrayOn) {
-            updateXrayHud();
-            xrayTimer = setInterval(updateXrayHud, 450);
-            showToast('blueprint x-ray · press [x] or [esc] to exit');
-        }
-        sound.tick();
-    }
-
-    document.getElementById('m-xray-btn')?.addEventListener('click', () => {
-        setMobileMenu(false);
-        setXray(!xrayOn);
-    });
-
     const mMusicBtn = document.getElementById('m-music-btn');
     const mMusicVal = document.getElementById('m-music-val');
     function syncMobileMusic() {
@@ -419,7 +384,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (nextId === 'projects') ensureProjectsLoaded();
             if (nextId === 'activity') ensureActivityLoaded();
             if (updateHash) history.replaceState(null, '', `#${nextId}`);
-            if (xrayOn) updateXrayHud();
         }
     }
 
@@ -521,7 +485,6 @@ document.addEventListener('DOMContentLoaded', () => {
             resumeDrawer.close();
             contactDrawer.close();
             closeAccentPopover();
-            if (xrayOn) setXray(false);
             if (mobileMenuOpen) setMobileMenu(false);
             if (mapOpen) setMapOpen(false);
             return;
@@ -550,7 +513,6 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (key === 'm') sound.toggle();
         else if (key === 'i') toggleTheme();
         else if (key === 'c') copyText(EMAIL);
-        else if (key === 'x') setXray(!xrayOn);
     });
 
     // ----------------------------------------------------------------------

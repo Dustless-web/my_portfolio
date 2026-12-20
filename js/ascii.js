@@ -184,9 +184,6 @@ export function initAmbientAsciiBackground(canvas) {
     const ripples = [];
     const trail = [];
     let audioPulse = 0;
-    let lastPaintMs = 0;
-    let activeFrameBudgetMs = 40;
-    let activeDpr = 1;
 
     // Pre-cached 12-level RGBA palettes to avoid thousands of string allocations per frame
     const PALETTE_STEPS = 12;
@@ -314,7 +311,6 @@ export function initAmbientAsciiBackground(canvas) {
         h = window.innerHeight;
         // Cap DPR at 1 on mobile or low-power devices (up to 4x fewer canvas pixels)
         const dpr = (w <= 860 || isLowPower) ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
-        activeDpr = dpr;
         cellW = isLowPower ? 7 : 6;
         cellH = isLowPower ? 10.5 : 9.2;
 
@@ -359,16 +355,6 @@ export function initAmbientAsciiBackground(canvas) {
         if (!prefersReduced && w > 0 && h > 0 && ripples.length < 3) {
             ripples.push({ x: w * 0.5, y: h * 0.5, r: Math.min(w, h) * 0.24, strength: strength * 0.55 });
         }
-    }
-
-    function getMetrics() {
-        return {
-            paintMs: Number(lastPaintMs.toFixed(1)),
-            fps: bgStyle === 'none' ? 0 : Math.round(1000 / Math.max(16, activeFrameBudgetMs)),
-            bgStyle,
-            eyesCount: eyes.length,
-            dpr: activeDpr
-        };
     }
 
     function drawBackdrop(isInv) {
@@ -652,11 +638,9 @@ export function initAmbientAsciiBackground(canvas) {
                 const t0 = performance.now();
                 draw();
                 const cost = performance.now() - t0;
-                lastPaintMs = cost;
                 // Automatically back off frame rate if a slow device takes > 11ms to paint
                 if (cost > 11 && frameBudgetMs < 110) frameBudgetMs = Math.min(110, frameBudgetMs + 6);
                 else if (cost < 5 && frameBudgetMs > (isLowPower ? 62 : 40)) frameBudgetMs -= 2;
-                activeFrameBudgetMs = frameBudgetMs;
             }
             requestAnimationFrame(tick);
         }
@@ -669,7 +653,6 @@ export function initAmbientAsciiBackground(canvas) {
         setMode: triggerBlinkAll,
         setAccent,
         setBgStyle,
-        pulseAudio,
-        getMetrics
+        pulseAudio
     };
 }
