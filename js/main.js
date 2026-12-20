@@ -5,8 +5,8 @@
 import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js?v=15';
 import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js?v=14';
 import { createReadmeDrawer } from './readme.js';
-import { createResumeDrawer, createContactDrawer } from './drawers.js?v=13';
-import { createSoundEngine } from './sound.js?v=14';
+import { createResumeDrawer } from './drawers.js?v=16';
+import { createSoundEngine } from './sound.js?v=16';
 import { initAsciiCursor } from './cursor.js?v=13';
 
 const EMAIL = 'avinashsangisetti@gmail.com';
@@ -34,7 +34,8 @@ document.addEventListener('DOMContentLoaded', () => {
         bgIdx = idx >= 0 ? idx : 0;
         const chosen = BG_STYLES[bgIdx];
         bgAscii?.setBgStyle?.(chosen);
-        if (bgBtn) bgBtn.textContent = `[bg: ${chosen}]`;
+        const bgVal = document.getElementById('bg-val');
+        if (bgVal) bgVal.textContent = chosen;
         const mBgVal = document.getElementById('m-bg-val');
         if (mBgVal) mBgVal.textContent = chosen;
         if (save) {
@@ -114,8 +115,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function syncTheme() {
         const isInv = document.documentElement.classList.contains('inverted');
         invertBtn?.setAttribute('aria-pressed', String(isInv));
+        const modeLabel = isInv ? 'light' : 'dark';
+        const invVal = document.getElementById('invert-val');
+        if (invVal) invVal.textContent = modeLabel;
         const mInvVal = document.getElementById('m-invert-val');
-        if (mInvVal) mInvVal.textContent = isInv ? 'light' : 'dark';
+        if (mInvVal) mInvVal.textContent = modeLabel;
         if (themeMeta) themeMeta.setAttribute('content', isInv ? '#f5f5f2' : '#090909');
         bgAscii?.redraw?.();
     }
@@ -140,10 +144,10 @@ document.addEventListener('DOMContentLoaded', () => {
     invertBtn?.addEventListener('click', toggleTheme);
 
     // ----------------------------------------------------------------------
-    // 1B. CUSTOMIZABLE ACCENT COLOR PICKER (PRESETS + FULL COLOR WHEEL)
+    // 1B. TUNE POPOVER & CUSTOMIZABLE ACCENT COLOR PICKER
     // ----------------------------------------------------------------------
-    const accentBtn = document.getElementById('accent-btn');
-    const accentPopover = document.getElementById('accent-popover');
+    const tuneBtn = document.getElementById('tune-btn');
+    const tunePopover = document.getElementById('tune-popover');
     const accentCustom = document.getElementById('accent-custom');
     const mAccentCustom = document.getElementById('m-accent-custom');
     const swatches = Array.from(document.querySelectorAll('.swatch[data-color]'));
@@ -169,17 +173,17 @@ document.addEventListener('DOMContentLoaded', () => {
         applyAccent(paramAccent || '#e85d3f', false);
     }
 
-    function closeAccentPopover() {
-        if (!accentPopover || accentPopover.hidden) return;
-        accentPopover.hidden = true;
-        accentBtn?.setAttribute('aria-expanded', 'false');
+    function closeTunePopover() {
+        if (!tunePopover || tunePopover.hidden) return;
+        tunePopover.hidden = true;
+        tuneBtn?.setAttribute('aria-expanded', 'false');
     }
 
-    accentBtn?.addEventListener('click', (e) => {
+    tuneBtn?.addEventListener('click', (e) => {
         e.stopPropagation();
-        const willOpen = accentPopover.hidden;
-        accentPopover.hidden = !willOpen;
-        accentBtn.setAttribute('aria-expanded', String(willOpen));
+        const willOpen = tunePopover.hidden;
+        tunePopover.hidden = !willOpen;
+        tuneBtn.setAttribute('aria-expanded', String(willOpen));
         sound.tick();
     });
 
@@ -188,7 +192,6 @@ document.addEventListener('DOMContentLoaded', () => {
             e.stopPropagation();
             applyAccent(sw.dataset.color);
             sound.tick();
-            closeAccentPopover();
         });
     });
 
@@ -200,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.addEventListener('click', (e) => {
-        if (!e.target.closest('.accent-wrap')) closeAccentPopover();
+        if (!e.target.closest('.tune-wrap')) closeTunePopover();
     });
 
     // ----------------------------------------------------------------------
@@ -418,7 +421,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const h = window.location.hash.replace('#', '').toLowerCase();
         if (ROOMS[h]) switchView(h, false);
         else if (h === 'resume') resumeDrawer.open();
-        else if (h === 'contact') contactDrawer.open();
     });
 
     // Touch swipe on mobile
@@ -441,41 +443,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
 
     // ----------------------------------------------------------------------
-    // 5. LIVE README, RESUME & CONTACT DRAWERS + 2D KEYBOARD SHORTCUTS
+    // 5. LIVE README & RESUME DRAWERS + 2D KEYBOARD SHORTCUTS
     // ----------------------------------------------------------------------
     const readmeDrawer = createReadmeDrawer();
     const resumeDrawer = createResumeDrawer({
-        onOpen: () => sound.tick()
-    });
-    const contactDrawer = createContactDrawer({
-        onCopy: (val, msg) => copyText(val, msg),
-        onToast: (msg) => showToast(msg),
         onOpen: () => sound.tick()
     });
 
     function anyDrawerOpen() {
         return Boolean(
             document.getElementById('readme-drawer')?.classList.contains('open') ||
-            resumeDrawer.isOpen() ||
-            contactDrawer.isOpen()
+            resumeDrawer.isOpen()
         );
     }
 
     document.querySelectorAll('[data-open-resume]').forEach(btn => {
         btn.addEventListener('click', () => {
             if (mobileMenuOpen) setMobileMenu(false);
-            contactDrawer.close();
+            closeTunePopover();
             readmeDrawer.close();
             resumeDrawer.open();
-        });
-    });
-
-    document.querySelectorAll('[data-open-contact]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (mobileMenuOpen) setMobileMenu(false);
-            resumeDrawer.close();
-            readmeDrawer.close();
-            contactDrawer.open();
         });
     });
 
@@ -483,8 +470,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.key === 'Escape') {
             readmeDrawer.close();
             resumeDrawer.close();
-            contactDrawer.close();
-            closeAccentPopover();
+            closeTunePopover();
             if (mobileMenuOpen) setMobileMenu(false);
             if (mapOpen) setMapOpen(false);
             return;
@@ -595,14 +581,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Respect initial URL hash (#projects, #activity, #background, #resume, #contact)
+    // Respect initial URL hash (#projects, #activity, #background, #resume)
     const initialHash = window.location.hash.replace('#', '').toLowerCase();
     if (ROOMS[initialHash] && initialHash !== 'overview') {
         switchView(initialHash, false);
     } else if (initialHash === 'resume') {
         setTimeout(() => resumeDrawer.open(), 120);
-    } else if (initialHash === 'contact') {
-        setTimeout(() => contactDrawer.open(), 120);
     }
 
     // Register Service Worker for instant repeat loads & offline resilience

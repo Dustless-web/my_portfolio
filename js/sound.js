@@ -28,6 +28,11 @@ export function createSoundEngine(musicBtn, { onPulse } = {}) {
     function updateButton() {
         if (!musicBtn) return;
         musicBtn.setAttribute('aria-pressed', String(playing));
+        const valEl = musicBtn.querySelector('#music-val');
+        if (valEl) {
+            valEl.textContent = playing ? EQ_FRAMES[eqFrame] : 'off';
+            return;
+        }
         const compact = window.innerWidth <= 520;
         musicBtn.textContent = playing
             ? (compact ? `[${EQ_FRAMES[eqFrame]}]` : `[music ${EQ_FRAMES[eqFrame]}]`)

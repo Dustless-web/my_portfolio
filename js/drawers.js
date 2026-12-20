@@ -1,5 +1,5 @@
 // ==========================================================================
-// IN-FRAME RESUME VIEWER & QUICK CONTACT DRAWER
+// IN-FRAME RESUME VIEWER (DESKTOP PDF + MOBILE/TOGGLEABLE STRUCTURED VIEW)
 // Reuses the monochrome slide-over drawer system with zero external libraries.
 // ==========================================================================
 
@@ -8,7 +8,6 @@ import { CONFIG } from './config.js?v=13';
 const EMAIL = CONFIG?.email || 'avinashsangisetti@gmail.com';
 const PHONE = CONFIG?.phone || '+91 7795150609';
 const RESUME_URL = CONFIG?.resumeUrl || 'resume.pdf?v=2';
-const CONTACT_ENDPOINT = CONFIG?.contactEndpoint || null;
 
 const STRUCTURED_RESUME_HTML = `
     <div class="res-doc">
@@ -172,181 +171,6 @@ export function createResumeDrawer({ onOpen, onClose } = {}) {
     }
 
     drawer.querySelectorAll('[data-close-resume]').forEach((el) => el.addEventListener('click', close));
-
-    return {
-        open,
-        close,
-        isOpen: () => drawer.classList.contains('open')
-    };
-}
-
-export function createContactDrawer({ onCopy, onToast, onOpen, onClose } = {}) {
-    const drawer = document.createElement('div');
-    drawer.className = 'readme-drawer';
-    drawer.id = 'contact-drawer';
-    drawer.setAttribute('aria-hidden', 'true');
-    drawer.setAttribute('role', 'dialog');
-    drawer.setAttribute('aria-modal', 'true');
-    drawer.setAttribute('aria-label', 'Contact Avinash Sangisetti');
-    drawer.innerHTML = `
-        <div class="readme-backdrop" data-close-contact></div>
-        <div class="readme-panel contact-panel">
-            <div class="readme-top mono">
-                <span class="drawer-title">contact // direct line</span>
-                <div class="readme-top-actions">
-                    <button type="button" data-close-contact>[close · esc]</button>
-                </div>
-            </div>
-            <div class="contact-body">
-                <div class="contact-channels mono">
-                    <div class="ch-row">
-                        <span class="muted">email</span>
-                        <div class="ch-val">
-                            <a href="mailto:${EMAIL}">${EMAIL}</a>
-                            <button type="button" id="cd-copy-email">[copy]</button>
-                        </div>
-                    </div>
-                    <div class="ch-row">
-                        <span class="muted">phone</span>
-                        <a href="tel:+917795150609">${PHONE}</a>
-                    </div>
-                    <div class="ch-row">
-                        <span class="muted">links</span>
-                        <div class="ch-val">
-                            <a href="https://linkedin.com/in/avinashsangisetti" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
-                            <a href="https://github.com/Dustless-web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
-                        </div>
-                    </div>
-                </div>
-
-                <form class="contact-form" id="contact-form" novalidate>
-                    <div class="cf-group">
-                        <span class="cf-label mono muted">TOPIC</span>
-                        <div class="topic-chips mono" id="topic-chips">
-                            <button type="button" class="topic-chip active" data-topic="Hiring / Role">Hiring / Role</button>
-                            <button type="button" class="topic-chip" data-topic="Project">Project</button>
-                            <button type="button" class="topic-chip" data-topic="Collaboration">Collaboration</button>
-                            <button type="button" class="topic-chip" data-topic="Say hi">Say hi</button>
-                        </div>
-                    </div>
-
-                    <div class="cf-row-2">
-                        <label class="cf-group">
-                            <span class="cf-label mono muted">YOUR NAME</span>
-                            <input type="text" id="cf-name" name="name" placeholder="Jane Doe" autocomplete="name" required>
-                        </label>
-                        <label class="cf-group">
-                            <span class="cf-label mono muted">YOUR EMAIL</span>
-                            <input type="email" id="cf-email" name="email" placeholder="jane@company.com" autocomplete="email" required>
-                        </label>
-                    </div>
-
-                    <label class="cf-group">
-                        <span class="cf-label mono muted">MESSAGE</span>
-                        <textarea id="cf-msg" name="message" rows="5" placeholder="Role details, project idea, or quick hello..." required></textarea>
-                    </label>
-
-                    <div class="cf-actions mono">
-                        <button type="submit" class="cf-submit" id="cf-submit">[send via email ↗]</button>
-                        <button type="button" class="cf-copy" id="cf-copy">[copy message]</button>
-                    </div>
-                    <p class="cf-note mono muted" id="cf-note">Opens your email client pre-filled — or copy the message with one click.</p>
-                </form>
-            </div>
-        </div>
-    `;
-    document.body.appendChild(drawer);
-
-    const form = drawer.querySelector('#contact-form');
-    const nameIn = drawer.querySelector('#cf-name');
-    const emailIn = drawer.querySelector('#cf-email');
-    const msgIn = drawer.querySelector('#cf-msg');
-    const noteEl = drawer.querySelector('#cf-note');
-    const chips = Array.from(drawer.querySelectorAll('.topic-chip'));
-    let activeTopic = 'Hiring / Role';
-
-    chips.forEach((chip) => {
-        chip.addEventListener('click', () => {
-            activeTopic = chip.dataset.topic;
-            chips.forEach((c) => c.classList.toggle('active', c === chip));
-        });
-    });
-
-    drawer.querySelector('#cd-copy-email')?.addEventListener('click', () => {
-        onCopy?.(EMAIL);
-    });
-
-    function buildPayload() {
-        const name = nameIn.value.trim();
-        const from = emailIn.value.trim();
-        const message = msgIn.value.trim();
-        const subject = `[${activeTopic}] from ${name || 'Portfolio visitor'}`;
-        const body = [
-            message || '(No message written yet)',
-            '',
-            '—',
-            name ? `Name: ${name}` : null,
-            from ? `Reply-to: ${from}` : null,
-            `Via: avinashs.vercel.app`
-        ].filter((line) => line !== null).join('\n');
-        return { name, from, message, subject, body };
-    }
-
-    drawer.querySelector('#cf-copy')?.addEventListener('click', () => {
-        const { subject, body } = buildPayload();
-        const formatted = `To: ${EMAIL}\nSubject: ${subject}\n\n${body}`;
-        onCopy?.(formatted, 'copied message + email');
-    });
-
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const { name, from, message, subject, body } = buildPayload();
-        if (!message) {
-            msgIn.focus();
-            onToast?.('write a quick message first');
-            return;
-        }
-
-        if (CONTACT_ENDPOINT) {
-            noteEl.textContent = 'sending...';
-            try {
-                const res = await fetch(CONTACT_ENDPOINT, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                    body: JSON.stringify({ topic: activeTopic, name, email: from, message })
-                });
-                if (!res.ok) throw new Error('Request failed');
-                form.reset();
-                noteEl.textContent = 'sent — thank you.';
-                onToast?.('message sent');
-                return;
-            } catch (_) {
-                noteEl.textContent = 'network send failed — opening email client instead.';
-            }
-        }
-
-        const mailto = `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        window.location.href = mailto;
-        onToast?.('opening email client...');
-    });
-
-    function close() {
-        if (!drawer.classList.contains('open')) return;
-        drawer.classList.remove('open');
-        drawer.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
-        onClose?.();
-    }
-
-    function open() {
-        drawer.classList.add('open');
-        drawer.setAttribute('aria-hidden', 'false');
-        document.body.style.overflow = 'hidden';
-        onOpen?.();
-        setTimeout(() => nameIn.focus(), 220);
-    }
-
-    drawer.querySelectorAll('[data-close-contact]').forEach((el) => el.addEventListener('click', close));
 
     return {
         open,

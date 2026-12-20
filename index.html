@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"></noscript>
-    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="style.css?v=16">
 
     <script>
         try {
@@ -71,26 +71,32 @@
                 </nav>
 
                 <div class="frame-actions mono">
-                    <button type="button" id="bg-btn" title="Switch animated background">[bg: eyes]</button>
-                    <button type="button" id="music-btn" aria-pressed="false">[music]</button>
-                    <div class="accent-wrap">
-                        <button type="button" id="accent-btn" class="accent-btn" aria-expanded="false" aria-label="Choose accent color" title="Choose accent color">
+                    <div class="tune-wrap">
+                        <button type="button" id="tune-btn" class="tune-btn" aria-expanded="false" aria-controls="tune-popover" title="Backdrop, audio, theme & accent">
                             <span class="accent-dot" aria-hidden="true"></span>
+                            <span>tune</span>
                         </button>
-                        <div class="accent-popover" id="accent-popover" role="dialog" aria-label="Accent color picker" hidden>
-                            <button type="button" class="swatch" data-color="#e85d3f" style="--sw:#e85d3f" title="Vermilion" aria-label="Vermilion"></button>
-                            <button type="button" class="swatch" data-color="#f0a020" style="--sw:#f0a020" title="Amber" aria-label="Amber"></button>
-                            <button type="button" class="swatch" data-color="#34c77b" style="--sw:#34c77b" title="Emerald" aria-label="Emerald"></button>
-                            <button type="button" class="swatch" data-color="#4d8dff" style="--sw:#4d8dff" title="Cobalt" aria-label="Cobalt"></button>
-                            <button type="button" class="swatch" data-color="#a86bff" style="--sw:#a86bff" title="Violet" aria-label="Violet"></button>
-                            <button type="button" class="swatch" data-color="#ff4d8d" style="--sw:#ff4d8d" title="Rose" aria-label="Rose"></button>
-                            <label class="swatch swatch-custom" title="Custom color">
-                                <input type="color" id="accent-custom" value="#e85d3f" aria-label="Pick any custom color">
-                                <span>+</span>
-                            </label>
+                        <div class="tune-popover" id="tune-popover" role="dialog" aria-label="Appearance and audio controls" hidden>
+                            <button type="button" class="tune-row" id="bg-btn"><span>background</span><strong id="bg-val">eyes</strong></button>
+                            <button type="button" class="tune-row" id="music-btn" aria-pressed="false"><span>music</span><strong id="music-val">off</strong></button>
+                            <button type="button" class="tune-row" id="invert-btn" aria-pressed="false"><span>theme</span><strong id="invert-val">dark</strong></button>
+                            <div class="tune-accent">
+                                <span class="muted">accent</span>
+                                <div class="tune-swatches">
+                                    <button type="button" class="swatch" data-color="#e85d3f" style="--sw:#e85d3f" title="Vermilion" aria-label="Vermilion"></button>
+                                    <button type="button" class="swatch" data-color="#f0a020" style="--sw:#f0a020" title="Amber" aria-label="Amber"></button>
+                                    <button type="button" class="swatch" data-color="#34c77b" style="--sw:#34c77b" title="Emerald" aria-label="Emerald"></button>
+                                    <button type="button" class="swatch" data-color="#4d8dff" style="--sw:#4d8dff" title="Cobalt" aria-label="Cobalt"></button>
+                                    <button type="button" class="swatch" data-color="#a86bff" style="--sw:#a86bff" title="Violet" aria-label="Violet"></button>
+                                    <button type="button" class="swatch" data-color="#ff4d8d" style="--sw:#ff4d8d" title="Rose" aria-label="Rose"></button>
+                                    <label class="swatch swatch-custom" title="Custom color">
+                                        <input type="color" id="accent-custom" value="#e85d3f" aria-label="Pick any custom color">
+                                        <span>+</span>
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <button type="button" id="invert-btn" aria-pressed="false">[invert]</button>
                 </div>
 
                 <!-- MOBILE ONLY: CURRENT ROOM + MENU TRIGGER -->
@@ -161,8 +167,6 @@
                                     <a href="mailto:avinashsangisetti@gmail.com" class="email-link">avinashsangisetti@gmail.com</a>
                                     <span class="mono muted">·</span>
                                     <a href="tel:+917795150609" class="mono muted">+91 7795150609</a>
-                                    <span class="mono muted">·</span>
-                                    <button type="button" class="mono inline-action" data-open-contact>[message]</button>
                                 </div>
                             </div>
 
@@ -329,10 +333,8 @@
                     <a href="https://github.com/Dustless-web" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
                     <a href="https://linkedin.com/in/avinashsangisetti" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
                     <button type="button" data-open-resume>Resume</button>
-                    <button type="button" data-open-contact>[contact]</button>
                     <button type="button" data-copy="avinashsangisetti@gmail.com">[copy email]</button>
                 </div>
-                <span class="muted foot-keys">[space] map · [←↑→↓] pan · [b] bg · [m] music</span>
             </footer>
 
         </div>
@@ -340,6 +342,6 @@
 
     <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="js/main.js?v=15"></script>
+    <script type="module" src="js/main.js?v=16"></script>
 </body>
 </html>
