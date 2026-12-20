@@ -5,8 +5,9 @@
 import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js';
 import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js';
 import { createReadmeDrawer } from './readme.js';
+import { createResumeDrawer, createContactDrawer } from './drawers.js?v=13';
 import { createSoundEngine } from './sound.js';
-import { initAsciiCursor } from './cursor.js';
+import { initAsciiCursor } from './cursor.js?v=13';
 
 const EMAIL = 'avinashsangisetti@gmail.com';
 const VIEWS = ['overview', 'projects', 'activity', 'background'];
@@ -202,9 +203,10 @@ document.addEventListener('DOMContentLoaded', () => {
         toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
     }
 
-    function copyText(val) {
+    function copyText(val, customMsg) {
+        const msg = customMsg || `copied: ${val}`;
         if (navigator.clipboard?.writeText) {
-            navigator.clipboard.writeText(val).then(() => showToast(`copied: ${val}`)).catch(() => showToast(val));
+            navigator.clipboard.writeText(val).then(() => showToast(msg)).catch(() => showToast(val));
         } else {
             showToast(val);
         }
@@ -412,13 +414,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: true });
 
     // ----------------------------------------------------------------------
-    // 5. LIVE README DRAWER + 2D KEYBOARD SHORTCUTS (Space, ←↑→↓, 1-4, b, m, i, c)
+    // 5. LIVE README, RESUME & CONTACT DRAWERS + 2D KEYBOARD SHORTCUTS
     // ----------------------------------------------------------------------
     const readmeDrawer = createReadmeDrawer();
+    const resumeDrawer = createResumeDrawer({
+        onOpen: () => sound.tick()
+    });
+    const contactDrawer = createContactDrawer({
+        onCopy: (val, msg) => copyText(val, msg),
+        onToast: (msg) => showToast(msg),
+        onOpen: () => sound.tick()
+    });
+
+    function anyDrawerOpen() {
+        return Boolean(
+            document.getElementById('readme-drawer')?.classList.contains('open') ||
+            resumeDrawer.isOpen() ||
+            contactDrawer.isOpen()
+        );
+    }
+
+    document.querySelectorAll('[data-open-resume]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (mobileMenuOpen) setMobileMenu(false);
+            contactDrawer.close();
+            readmeDrawer.close();
+            resumeDrawer.open();
+        });
+    });
+
+    document.querySelectorAll('[data-open-contact]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (mobileMenuOpen) setMobileMenu(false);
+            resumeDrawer.close();
+            readmeDrawer.close();
+            contactDrawer.open();
+        });
+    });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             readmeDrawer.close();
+            resumeDrawer.close();
+            contactDrawer.close();
             closeAccentPopover();
             if (mobileMenuOpen) setMobileMenu(false);
             if (mapOpen) setMapOpen(false);
@@ -428,20 +466,22 @@ document.addEventListener('DOMContentLoaded', () => {
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
 
-        const readmeOpen = document.getElementById('readme-drawer')?.classList.contains('open');
+        const drawerOpen = anyDrawerOpen();
         const key = e.key.toLowerCase();
 
-        if (e.code === 'Space' && !readmeOpen) {
+        if (drawerOpen) return;
+
+        if (e.code === 'Space') {
             e.preventDefault();
             setMapOpen(!mapOpen);
         } else if (key === '1') switchView('overview');
         else if (key === '2') switchView('projects');
         else if (key === '3') switchView('activity');
         else if (key === '4') switchView('background');
-        else if (!readmeOpen && e.key === 'ArrowRight') { e.preventDefault(); panGrid(1, 0); }
-        else if (!readmeOpen && e.key === 'ArrowLeft')  { e.preventDefault(); panGrid(-1, 0); }
-        else if (!readmeOpen && e.key === 'ArrowDown')  { e.preventDefault(); panGrid(0, 1); }
-        else if (!readmeOpen && e.key === 'ArrowUp')    { e.preventDefault(); panGrid(0, -1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); panGrid(1, 0); }
+        else if (e.key === 'ArrowLeft')  { e.preventDefault(); panGrid(-1, 0); }
+        else if (e.key === 'ArrowDown')  { e.preventDefault(); panGrid(0, 1); }
+        else if (e.key === 'ArrowUp')    { e.preventDefault(); panGrid(0, -1); }
         else if (key === 'b') cycleBgStyle();
         else if (key === 'm') sound.toggle();
         else if (key === 'i') toggleTheme();

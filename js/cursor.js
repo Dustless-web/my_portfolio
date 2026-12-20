@@ -89,6 +89,12 @@ export function initAsciiCursor() {
     }, { passive: true });
 
     document.addEventListener('mouseover', (e) => {
+        if (e.target.closest('iframe, input[type="text"], input[type="email"], textarea')) {
+            root.classList.remove('visible', 'hovering');
+            snappedEl = null;
+            return;
+        }
+        if (visible) root.classList.add('visible');
         const hit = e.target.closest(TARGET_SELECTOR);
         if (!hit) return;
         snappedEl = hit;

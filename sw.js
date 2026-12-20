@@ -2,20 +2,22 @@
 // STALE-WHILE-REVALIDATE SERVICE WORKER — INSTANT LOADS & OFFLINE SUPPORT
 // ==========================================================================
 
-const CACHE_NAME = 'avinash-portfolio-v11';
+const CACHE_NAME = 'avinash-portfolio-v13';
 const APP_SHELL = [
     './',
     './index.html',
-    './style.css?v=11',
+    './style.css?v=13',
     './avatar.png',
-    './js/main.js?v=11',
-    './js/config.js',
+    './manifest.webmanifest',
+    './js/main.js?v=13',
+    './js/config.js?v=13',
     './js/utils.js',
     './js/ascii.js',
     './js/github.js',
     './js/readme.js',
+    './js/drawers.js?v=13',
     './js/sound.js',
-    './js/cursor.js'
+    './js/cursor.js?v=13'
 ];
 
 self.addEventListener('install', (event) => {
@@ -39,8 +41,21 @@ self.addEventListener('fetch', (event) => {
     if (req.method !== 'GET') return;
 
     const url = new URL(req.url);
-    // Only cache same-origin static assets; let GitHub API requests use localStorage SWR
     if (url.origin !== self.location.origin) return;
+
+    // Network-first for PDFs so resume updates always appear immediately
+    if (url.pathname.endsWith('.pdf')) {
+        event.respondWith(
+            fetch(req).then((res) => {
+                if (res && res.status === 200) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+                }
+                return res;
+            }).catch(() => caches.match(req))
+        );
+        return;
+    }
 
     event.respondWith(
         caches.match(req).then((cached) => {
