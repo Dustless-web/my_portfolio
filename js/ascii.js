@@ -15,6 +15,93 @@ function hashString(str) {
     return Math.abs(h);
 }
 
+const REPO_SCHEMATICS = {
+    resq: {
+        wide: [
+            '[NODE·A]··BLE··[RELAY·XGB]··WiFi··[NODE·B]',
+            '   ·              │  ▲               ·    ',
+            '   └──WiFi-Dir────┘  └─NLP TRIAGE────┘    ',
+            'QUEUE: [MED]>[H2O]>[RES]>[HELP]   0-CELL  '
+        ],
+        narrow: [
+            '[NODE-A]··BLE··[RELAY·XGB]',
+            '   └···WiFi······▲··NODE-B',
+            'NLP: [MED]>[H2O]>[RES]    ',
+            'MODE: 0-CELLULAR MESH     '
+        ]
+    },
+    sguardian: {
+        wide: [
+            '3.4G ───┐   [SVM DUAL-STATE · ON-DEVICE]  ',
+            '1.0G ───/\\────────────────────────────────',
+            '0.0G ──/  \\_/\\──► OVERLAY ──► GPS SMS     ',
+            'SENSOR: FG-SVC · ROOM DB · LIVE LOCATION  '
+        ],
+        narrow: [
+            '3.4G ───┐  [SVM ON-DEVICE]',
+            '1.0G ───/\\────────────────',
+            '0.0G ──/  \\_► GPS SMS     ',
+            'COMPOSE · ROOM · FG-SVC   '
+        ]
+    },
+    basanti: {
+        wide: [
+            '[TG / VOICE] ──► [LLM INTENT ROUTER]      ',
+            '                      │ validated JSON    ',
+            '[PDF + UI] ◄── [FASTAPI WEBHOOK · SQLITE] ',
+            'MODE: ZERO-UI KIRANA INVENTORY ASSISTANT  '
+        ],
+        narrow: [
+            '[TG/VOICE]─►[LLM ROUTER]  ',
+            '               │ JSON     ',
+            '[PDF+UI]◄─[FASTAPI+SQLITE]',
+            'ZERO-UI KIRANA ASSISTANT  '
+        ]
+    },
+    weatherwise: {
+        wide: [
+            'TEMP 29°C ░░▒▒▓▓██▓▓▒▒░░   HUMIDITY: 64%  ',
+            'WIND 12k  ──·─:─+─#──► ADVISORY ENGINE    ',
+            'RAIN 18%  ····:::+++··· PERSONALIZED BRIEF',
+            'PIPELINE: FORECAST ──► LIFESTYLE SIGNALS  '
+        ],
+        narrow: [
+            'TEMP 29°C ░░▒▒▓▓██▒▒░░    ',
+            'WIND 12k  ──·─:─+─► ENGINE',
+            'RAIN 18%  ···:::+++···    ',
+            'LIFESTYLE ADVISORY MODEL  '
+        ]
+    },
+    my_portfolio: {
+        wide: [
+            '┌────────┬────────┐  BG: EYES·TOPO·RAIN   ',
+            '│ 01 OVR │ 02 PRJ │  NAV: 2×2 CAMERA      ',
+            '├────────┼────────┤  AUDIO: WEB AUDIO     ',
+            '│ 03 ACT │ 04 BG  │  CACHE: SW + SWR      '
+        ],
+        narrow: [
+            '┌──────┬──────┐ 2×2 CAMERA',
+            '│01 OVR│02 PRJ│ ASCII EYES',
+            '├──────┼──────┤ WEB AUDIO ',
+            '│03 ACT│04 BG │ OFFLINE SW'
+        ]
+    },
+    smart_triage: {
+        wide: [
+            'INTAKE ─► [ML RISK] ──► [P0 CRITICAL]     ',
+            '              ├───────► [P1 URGENT  ]     ',
+            '              └───────► [P2 STANDARD]     ',
+            'SYSTEM: AUTOMATED CLINICAL TRIAGE QUEUE   '
+        ],
+        narrow: [
+            'INTAKE─►[ML RISK]─►[P0]   ',
+            '             ├────►[P1]   ',
+            '             └────►[P2]   ',
+            'CLINICAL PRIORITY QUEUE   '
+        ]
+    }
+};
+
 export function renderRepoSpecimen(preEl, repo, languages) {
     if (!preEl || !repo) return;
 
@@ -22,17 +109,24 @@ export function renderRepoSpecimen(preEl, repo, languages) {
     const width = isNarrow ? 30 : 46;
     const barWidth = isNarrow ? 11 : 22;
     const rule = '─'.repeat(width);
-    const seed = hashString(repo.name || 'repo');
+    const key = String(repo.name || '').toLowerCase();
+    const custom = REPO_SCHEMATICS[key];
 
-    const sigRows = [];
-    const ramp = ' ·:+#';
-    for (let y = 0; y < 5; y++) {
-        let line = '';
-        for (let x = 0; x < width; x++) {
-            const v = Math.sin((x + (seed % 19)) * 0.28 + y * 0.9) * Math.cos((x - y * 2) * 0.14 + (seed % 7));
-            line += ramp[Math.floor(((v + 1) * 0.5) * (ramp.length - 1))];
+    let sigRows;
+    if (custom) {
+        sigRows = (isNarrow ? custom.narrow : custom.wide).map(line => line.slice(0, width));
+    } else {
+        const seed = hashString(repo.name || 'repo');
+        sigRows = [];
+        const ramp = ' ·:+#';
+        for (let y = 0; y < 4; y++) {
+            let line = '';
+            for (let x = 0; x < width; x++) {
+                const v = Math.sin((x + (seed % 19)) * 0.28 + y * 0.9) * Math.cos((x - y * 2) * 0.14 + (seed % 7));
+                line += ramp[Math.floor(((v + 1) * 0.5) * (ramp.length - 1))];
+            }
+            sigRows.push(line);
         }
-        sigRows.push(line);
     }
 
     const langLines = [];
@@ -89,6 +183,10 @@ export function initAmbientAsciiBackground(canvas) {
     let eyes = [];
     const ripples = [];
     const trail = [];
+    let audioPulse = 0;
+    let lastPaintMs = 0;
+    let activeFrameBudgetMs = 40;
+    let activeDpr = 1;
 
     // Pre-cached 12-level RGBA palettes to avoid thousands of string allocations per frame
     const PALETTE_STEPS = 12;
@@ -216,6 +314,7 @@ export function initAmbientAsciiBackground(canvas) {
         h = window.innerHeight;
         // Cap DPR at 1 on mobile or low-power devices (up to 4x fewer canvas pixels)
         const dpr = (w <= 860 || isLowPower) ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+        activeDpr = dpr;
         cellW = isLowPower ? 7 : 6;
         cellH = isLowPower ? 10.5 : 9.2;
 
@@ -253,6 +352,23 @@ export function initAmbientAsciiBackground(canvas) {
                 if (eye.blinkPhase === 0) eye.blinkPhase = 0.001;
             }, Math.random() * 160);
         });
+    }
+
+    function pulseAudio(strength = 0.65) {
+        audioPulse = Math.min(1, Math.max(audioPulse, strength));
+        if (!prefersReduced && w > 0 && h > 0 && ripples.length < 3) {
+            ripples.push({ x: w * 0.5, y: h * 0.5, r: Math.min(w, h) * 0.24, strength: strength * 0.55 });
+        }
+    }
+
+    function getMetrics() {
+        return {
+            paintMs: Number(lastPaintMs.toFixed(1)),
+            fps: bgStyle === 'none' ? 0 : Math.round(1000 / Math.max(16, activeFrameBudgetMs)),
+            bgStyle,
+            eyesCount: eyes.length,
+            dpr: activeDpr
+        };
     }
 
     function drawBackdrop(isInv) {
@@ -343,8 +459,8 @@ export function initAmbientAsciiBackground(canvas) {
         const startRow = Math.max(0, Math.floor((eye.cy - bound) / cellH));
         const endRow = Math.min(Math.ceil(h / cellH), Math.ceil((eye.cy + bound) / cellH));
 
-        const irisR = 0.48;
-        const pupilR = 0.22;
+        const irisR = 0.48 + audioPulse * 0.04;
+        const pupilR = 0.22 + audioPulse * 0.055;
         let lastStyle = '';
 
         for (let row = startRow; row <= endRow; row++) {
@@ -485,12 +601,12 @@ export function initAmbientAsciiBackground(canvas) {
                     if (d < 36) rippleHit += (1 - d / 36) * rp.strength;
                 }
 
-                const energy = Math.min(0.99, v * 0.82 + boost * 0.6 + rippleHit * 0.85);
+                const energy = Math.min(0.99, v * (0.82 + audioPulse * 0.16) + boost * 0.6 + rippleHit * 0.85);
                 const ch = shaderGlyphs[Math.floor(energy * shaderGlyphs.length)];
                 if (ch === ' ') continue;
 
-                const alpha = Math.min(0.62, (isInv ? 0.08 : 0.09) + energy * 0.28 + rippleHit * 0.24);
-                const style = getColor(alpha, rippleHit > 0.25);
+                const alpha = Math.min(0.62, (isInv ? 0.08 : 0.09) + energy * 0.28 + rippleHit * 0.24 + audioPulse * 0.08);
+                const style = getColor(alpha, rippleHit > 0.25 || (audioPulse > 0.45 && energy > 0.86));
                 if (style !== lastStyle) {
                     ctx.fillStyle = style;
                     lastStyle = style;
@@ -531,12 +647,16 @@ export function initAmbientAsciiBackground(canvas) {
             if (document.visibilityState === 'visible' && bgStyle !== 'none' && now - last >= frameBudgetMs) {
                 last = now;
                 t += 0.026;
+                audioPulse *= 0.9;
+                if (audioPulse < 0.01) audioPulse = 0;
                 const t0 = performance.now();
                 draw();
                 const cost = performance.now() - t0;
+                lastPaintMs = cost;
                 // Automatically back off frame rate if a slow device takes > 11ms to paint
                 if (cost > 11 && frameBudgetMs < 110) frameBudgetMs = Math.min(110, frameBudgetMs + 6);
                 else if (cost < 5 && frameBudgetMs > (isLowPower ? 62 : 40)) frameBudgetMs -= 2;
+                activeFrameBudgetMs = frameBudgetMs;
             }
             requestAnimationFrame(tick);
         }
@@ -548,6 +668,8 @@ export function initAmbientAsciiBackground(canvas) {
         addRipple: triggerBlinkAll,
         setMode: triggerBlinkAll,
         setAccent,
-        setBgStyle
+        setBgStyle,
+        pulseAudio,
+        getMetrics
     };
 }

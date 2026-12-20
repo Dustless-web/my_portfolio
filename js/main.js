@@ -2,11 +2,11 @@
 // ENTRYPOINT — CENTERED FRAME ROUTER, AMBIENT ASCII BACKDROP & GITHUB SYNC
 // ==========================================================================
 
-import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js';
-import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js';
+import { renderRepoSpecimen, initAmbientAsciiBackground } from './ascii.js?v=14';
+import { initPinnedProjects, initAllRepositories, initContributions, initActivityFeed } from './github.js?v=14';
 import { createReadmeDrawer } from './readme.js';
 import { createResumeDrawer, createContactDrawer } from './drawers.js?v=13';
-import { createSoundEngine } from './sound.js';
+import { createSoundEngine } from './sound.js?v=14';
 import { initAsciiCursor } from './cursor.js?v=13';
 
 const EMAIL = 'avinashsangisetti@gmail.com';
@@ -18,7 +18,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // ----------------------------------------------------------------------
     initAsciiCursor();
     const bgAscii = initAmbientAsciiBackground(document.getElementById('bg-ascii'));
-    const sound = createSoundEngine(document.getElementById('music-btn'));
+    const sound = createSoundEngine(document.getElementById('music-btn'), {
+        onPulse: (strength) => bgAscii?.pulseAudio?.(strength)
+    });
+    const urlParams = new URLSearchParams(window.location.search);
     const invertBtn = document.getElementById('invert-btn');
     const bgBtn = document.getElementById('bg-btn');
     const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -44,10 +47,11 @@ document.addEventListener('DOMContentLoaded', () => {
         sound.tick();
     }
 
+    const paramBg = urlParams.get('bg')?.toLowerCase();
     try {
-        applyBgStyle(localStorage.getItem('bgStyle') || 'eyes', false);
+        applyBgStyle((paramBg && BG_STYLES.includes(paramBg)) ? paramBg : (localStorage.getItem('bgStyle') || 'eyes'), false);
     } catch (_) {
-        applyBgStyle('eyes', false);
+        applyBgStyle((paramBg && BG_STYLES.includes(paramBg)) ? paramBg : 'eyes', false);
     }
 
     bgBtn?.addEventListener('click', cycleBgStyle);
@@ -119,9 +123,17 @@ document.addEventListener('DOMContentLoaded', () => {
     function toggleTheme() {
         const isInv = document.documentElement.classList.toggle('inverted');
         try { localStorage.setItem('theme', isInv ? 'inverted' : 'dark'); } catch (_) {}
-        syncTheme();
+        const paramTheme = urlParams.get('theme')?.toLowerCase();
+    if (paramTheme === 'light' || paramTheme === 'inverted') document.documentElement.classList.add('inverted');
+    else if (paramTheme === 'dark') document.documentElement.classList.remove('inverted');
+
+    syncTheme();
         sound.invert();
     }
+
+    const paramTheme = urlParams.get('theme')?.toLowerCase();
+    if (paramTheme === 'light' || paramTheme === 'inverted') document.documentElement.classList.add('inverted');
+    else if (paramTheme === 'dark') document.documentElement.classList.remove('inverted');
 
     syncTheme();
     requestAnimationFrame(() => document.body.classList.add('theme-ready'));
@@ -148,11 +160,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const rawParamAccent = urlParams.get('accent')?.replace(/^#/, '');
+    const paramAccent = rawParamAccent && /^[0-9a-fA-F]{6}$/.test(rawParamAccent) ? `#${rawParamAccent}` : null;
     try {
         const savedAccent = localStorage.getItem('accentColor');
-        applyAccent(savedAccent || '#e85d3f', false);
+        applyAccent(paramAccent || savedAccent || '#e85d3f', false);
     } catch (_) {
-        applyAccent('#e85d3f', false);
+        applyAccent(paramAccent || '#e85d3f', false);
     }
 
     function closeAccentPopover() {
@@ -217,19 +231,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ----------------------------------------------------------------------
-    // 3. LIVE BENGALURU IST CLOCK
+    // 3. LIVE BENGALURU IST CLOCK + HONEST TIME-OF-DAY CONTEXT
     // ----------------------------------------------------------------------
     const clockEls = document.querySelectorAll('[data-blr-clock]');
     if (clockEls.length) {
+        function getLocalContext(hour) {
+            if (hour >= 6 && hour < 12) return ['☀', 'morning build'];
+            if (hour >= 12 && hour < 18) return ['☀', 'building'];
+            if (hour >= 18 && hour < 23) return ['☾', 'evening build'];
+            if (hour === 23 || hour < 2) return ['☾', 'late build'];
+            return ['☾', 'likely offline'];
+        }
         function updateClock() {
             try {
-                const time = new Intl.DateTimeFormat('en-IN', {
+                const now = new Date();
+                const parts = new Intl.DateTimeFormat('en-IN', {
                     timeZone: 'Asia/Kolkata',
                     hour: '2-digit',
                     minute: '2-digit',
                     hour12: false
-                }).format(new Date());
-                clockEls.forEach(el => { el.textContent = `${time} IST`; });
+                }).formatToParts(now);
+                const hh = parts.find(p => p.type === 'hour')?.value || '00';
+                const mm = parts.find(p => p.type === 'minute')?.value || '00';
+                const [glyph, status] = getLocalContext(parseInt(hh, 10));
+                clockEls.forEach(el => { el.textContent = `${glyph} ${hh}:${mm} IST · ${status}`; });
             } catch (_) {
                 clockEls.forEach(el => { el.textContent = 'IST'; });
             }
@@ -280,6 +305,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('m-bg-btn')?.addEventListener('click', cycleBgStyle);
     document.getElementById('m-invert-btn')?.addEventListener('click', toggleTheme);
+
+    // Blueprint / X-Ray Inspection Mode (zero overhead when off)
+    const xrayHudEl = document.getElementById('xray-hud');
+    const mXrayVal = document.getElementById('m-xray-val');
+    let xrayOn = false;
+    let xrayTimer = null;
+
+    function updateXrayHud() {
+        if (!xrayOn || !xrayHudEl || !frameEl) return;
+        const r = frameEl.getBoundingClientRect();
+        const room = ROOMS[activeView] || ROOMS.overview;
+        const m = bgAscii?.getMetrics?.() || { paintMs: 0, fps: 0, bgStyle: 'eyes', eyesCount: 0, dpr: 1 };
+        const bgInfo = m.bgStyle === 'eyes' ? `eyes(${m.eyesCount})` : m.bgStyle;
+        xrayHudEl.textContent =
+            `XRAY // ${Math.round(r.width)}×${Math.round(r.height)} · (${room.col},${room.row}) · ${m.paintMs}ms · ~${m.fps}fps · ${bgInfo} · ${m.dpr}x · sw:v14`;
+    }
+
+    function setXray(on) {
+        xrayOn = Boolean(on);
+        document.documentElement.classList.toggle('xray-mode', xrayOn);
+        if (mXrayVal) mXrayVal.textContent = xrayOn ? 'on' : 'off';
+        if (xrayHudEl) xrayHudEl.setAttribute('aria-hidden', String(!xrayOn));
+        clearInterval(xrayTimer);
+        if (xrayOn) {
+            updateXrayHud();
+            xrayTimer = setInterval(updateXrayHud, 450);
+            showToast('blueprint x-ray · press [x] or [esc] to exit');
+        }
+        sound.tick();
+    }
+
+    document.getElementById('m-xray-btn')?.addEventListener('click', () => {
+        setMobileMenu(false);
+        setXray(!xrayOn);
+    });
 
     const mMusicBtn = document.getElementById('m-music-btn');
     const mMusicVal = document.getElementById('m-music-val');
@@ -359,6 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (nextId === 'projects') ensureProjectsLoaded();
             if (nextId === 'activity') ensureActivityLoaded();
             if (updateHash) history.replaceState(null, '', `#${nextId}`);
+            if (xrayOn) updateXrayHud();
         }
     }
 
@@ -390,8 +451,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     window.addEventListener('hashchange', () => {
-        const h = window.location.hash.replace('#', '');
+        const h = window.location.hash.replace('#', '').toLowerCase();
         if (ROOMS[h]) switchView(h, false);
+        else if (h === 'resume') resumeDrawer.open();
+        else if (h === 'contact') contactDrawer.open();
     });
 
     // Touch swipe on mobile
@@ -458,6 +521,7 @@ document.addEventListener('DOMContentLoaded', () => {
             resumeDrawer.close();
             contactDrawer.close();
             closeAccentPopover();
+            if (xrayOn) setXray(false);
             if (mobileMenuOpen) setMobileMenu(false);
             if (mapOpen) setMapOpen(false);
             return;
@@ -486,6 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (key === 'm') sound.toggle();
         else if (key === 'i') toggleTheme();
         else if (key === 'c') copyText(EMAIL);
+        else if (key === 'x') setXray(!xrayOn);
     });
 
     // ----------------------------------------------------------------------
@@ -568,10 +633,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Respect initial URL hash (#projects, #activity, #background) now that all modules are ready
-    const initialHash = window.location.hash.replace('#', '');
+    // Respect initial URL hash (#projects, #activity, #background, #resume, #contact)
+    const initialHash = window.location.hash.replace('#', '').toLowerCase();
     if (ROOMS[initialHash] && initialHash !== 'overview') {
         switchView(initialHash, false);
+    } else if (initialHash === 'resume') {
+        setTimeout(() => resumeDrawer.open(), 120);
+    } else if (initialHash === 'contact') {
+        setTimeout(() => contactDrawer.open(), 120);
     }
 
     // Register Service Worker for instant repeat loads & offline resilience

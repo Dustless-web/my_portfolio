@@ -6,10 +6,36 @@ import { CONFIG, OFFLINE_FALLBACK_REPOS } from './config.js';
 import { escapeHtml, relativeTime, fetchJson, readCache, writeCache, isCacheFresh } from './utils.js';
 
 const USER = CONFIG.githubUser;
+const repoHomepageMap = new Map();
+const homepageListeners = [];
+
+function normalizeHomepage(url) {
+    if (!url || typeof url !== 'string') return '';
+    const trimmed = url.trim();
+    if (!trimmed) return '';
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+function cleanDesc(desc) {
+    return String(desc || 'Repository on GitHub.').replace(/\bAdivisor\b/g, 'Advisor');
+}
+
+function registerHomepages(repos) {
+    let changed = false;
+    (repos || []).forEach((r) => {
+        const hp = normalizeHomepage(r.homepage);
+        if (r.name && hp && repoHomepageMap.get(r.name.toLowerCase()) !== hp) {
+            repoHomepageMap.set(r.name.toLowerCase(), hp);
+            changed = true;
+        }
+    });
+    if (changed) homepageListeners.forEach((fn) => fn());
+}
 
 export function initPinnedProjects({ listEl, statusEl, labelEl, roleEl, onSelect, onOpenReadme }) {
     if (!listEl) return;
     let repos = [];
+    let activeIdx = 0;
     const langMemory = new Map();
 
     async function fetchRepoLanguages(repo) {
@@ -33,6 +59,7 @@ export function initPinnedProjects({ listEl, statusEl, labelEl, roleEl, onSelect
     function select(idx) {
         const repo = repos[idx];
         if (!repo) return;
+        activeIdx = idx;
         listEl.querySelectorAll('.work-row').forEach((r, i) => r.classList.toggle('active', i === idx));
         const num = String(idx + 1).padStart(2, '0');
         if (labelEl) labelEl.textContent = `${num} // ${repo.name.toUpperCase()}`;
@@ -51,13 +78,14 @@ export function initPinnedProjects({ listEl, statusEl, labelEl, roleEl, onSelect
         listEl.innerHTML = items.map((repo, idx) => {
             const num = String(idx + 1).padStart(2, '0');
             const url = repo.url || `https://github.com/${USER}/${encodeURIComponent(repo.name)}`;
-            const desc = repo.description || 'Repository on GitHub.';
+            const liveUrl = normalizeHomepage(repo.homepage) || repoHomepageMap.get(String(repo.name || '').toLowerCase()) || '';
+            const desc = cleanDesc(repo.description);
             const lang = repo.language || 'Code';
             const stars = Number(repo.stars || 0);
             const forks = Number(repo.forks || 0);
 
             return `
-                <article class="work-row ${idx === 0 ? 'active' : ''}" data-id="${idx}" tabindex="0" role="button">
+                <article class="work-row ${idx === activeIdx ? 'active' : ''}" data-id="${idx}" tabindex="0" role="button">
                     <div class="wr-top">
                         <span class="mono muted">${num}</span>
                         <h3>${escapeHtml(repo.name)}</h3>
@@ -67,6 +95,7 @@ export function initPinnedProjects({ listEl, statusEl, labelEl, roleEl, onSelect
                     <div class="wr-foot mono">
                         <span>${escapeHtml(lang)}${forks ? ` · forks: ${forks}` : ''}</span>
                         <div class="wr-links">
+                            ${liveUrl ? `<a href="${escapeHtml(liveUrl)}" class="live-link" target="_blank" rel="noopener noreferrer">[live ↗]</a>` : ''}
                             <button type="button" class="readme-trigger" data-readme="${escapeHtml(repo.name)}" data-url="${escapeHtml(url)}">[readme]</button>
                             <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
                         </div>
@@ -97,8 +126,12 @@ export function initPinnedProjects({ listEl, statusEl, labelEl, roleEl, onSelect
             });
         });
 
-        select(0);
+        select(Math.min(activeIdx, Math.max(0, items.length - 1)));
     }
+
+    homepageListeners.push(() => {
+        if (repos.length) render(repos, statusEl?.textContent || `pinned · ${repos.length} repos`);
+    });
 
     async function load() {
         const cacheKey = `gh_pinned_${USER}`;
@@ -130,6 +163,7 @@ export function initPinnedProjects({ listEl, statusEl, labelEl, roleEl, onSelect
                     name: r.name,
                     description: r.description,
                     language: r.language,
+                    homepage: r.homepage,
                     stars: r.stargazers_count,
                     forks: r.forks_count,
                     url: r.html_url
@@ -157,15 +191,21 @@ export function initAllRepositories({ listEl, filtersEl, countEl, onOpenReadme }
 
         if (countEl) countEl.textContent = `${filtered.length} repositories`;
 
-        listEl.innerHTML = filtered.map(r => `
+        listEl.innerHTML = filtered.map(r => {
+            const liveUrl = normalizeHomepage(r.homepage);
+            return `
             <div class="repo-row mono" data-repo="${escapeHtml(r.name)}" data-url="${escapeHtml(r.html_url)}" tabindex="0" role="button">
                 <span class="repo-name">${escapeHtml(r.name)}</span>
-                <span class="repo-desc">${escapeHtml(r.description || '—')}</span>
+                <span class="repo-desc">${escapeHtml(r.description ? cleanDesc(r.description) : '—')}</span>
                 <span class="muted">${escapeHtml(r.language || '—')}</span>
                 <span class="muted">★ ${r.stargazers_count}</span>
-                <a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer" class="muted">GitHub ↗</a>
+                <span class="repo-links">
+                    ${liveUrl ? `<a href="${escapeHtml(liveUrl)}" class="live-link" target="_blank" rel="noopener noreferrer">[live ↗]</a>` : ''}
+                    <a href="${escapeHtml(r.html_url)}" target="_blank" rel="noopener noreferrer" class="muted">GitHub ↗</a>
+                </span>
             </div>
-        `).join('') || '<div class="feed-row mono muted">No matching repositories.</div>';
+        `;
+        }).join('') || '<div class="feed-row mono muted">No matching repositories.</div>';
 
         listEl.querySelectorAll('.repo-row').forEach(row => {
             row.addEventListener('click', (e) => {
@@ -204,6 +244,7 @@ export function initAllRepositories({ listEl, filtersEl, countEl, onOpenReadme }
         const cached = readCache(cacheKey);
         if (cached?.data) {
             allRepos = cached.data;
+            registerHomepages(allRepos);
             renderFilters();
             renderList();
             if (isCacheFresh(cached)) return;
@@ -212,6 +253,7 @@ export function initAllRepositories({ listEl, filtersEl, countEl, onOpenReadme }
         try {
             const repos = await fetchJson(`https://api.github.com/users/${USER}/repos?sort=pushed&per_page=30&type=owner`);
             allRepos = repos.filter(r => !r.fork);
+            registerHomepages(allRepos);
             writeCache(cacheKey, allRepos);
             renderFilters();
             renderList();

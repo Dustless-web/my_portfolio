@@ -14,7 +14,7 @@ const VIEW_CHORDS = {
 const MELODY_POOL = [440.00, 493.88, 554.37, 587.33, 659.25, 739.99, 880.00]; // D major pentatonic
 const EQ_FRAMES = ['▁▃▂', '▂▅▃', '▄▂▅', '▃▆▂', '▂▄▆', '▅▃▁'];
 
-export function createSoundEngine(musicBtn) {
+export function createSoundEngine(musicBtn, { onPulse } = {}) {
     let playing = false;
     let ctx = null;
     let masterGain = null;
@@ -89,6 +89,7 @@ export function createSoundEngine(musicBtn) {
 
         masterGain.gain.cancelScheduledValues(c.currentTime);
         masterGain.gain.setTargetAtTime(0.55, c.currentTime, 0.7);
+        onPulse?.(0.85);
     }
 
     function stopPadOscs() {
@@ -117,6 +118,7 @@ export function createSoundEngine(musicBtn) {
             g.connect(padFilter);
             osc.start(now);
             osc.stop(now + 2.5);
+            onPulse?.(0.62);
         } catch (_) {}
     }
 
@@ -160,6 +162,7 @@ export function createSoundEngine(musicBtn) {
         padOscs.forEach((osc, i) => {
             if (freqs[i]) osc.frequency.setTargetAtTime(freqs[i], now, 0.45);
         });
+        onPulse?.(0.8);
     }
 
     // Subtle UI micro-clicks when audio is active

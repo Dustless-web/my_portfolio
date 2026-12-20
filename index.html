@@ -27,7 +27,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap"></noscript>
-    <link rel="stylesheet" href="style.css?v=13">
+    <link rel="stylesheet" href="style.css?v=14">
 
     <script>
         try {
@@ -47,6 +47,7 @@
     <div class="viewport" id="viewport">
         <div class="frame" id="frame">
             <div class="frame-sheen" aria-hidden="true"></div>
+            <div class="xray-hud mono" id="xray-hud" aria-hidden="true"></div>
 
             <!-- CLEAN TOP BAR -->
             <header class="frame-top">
@@ -119,6 +120,7 @@
                         <button type="button" class="mm-ctrl" id="m-bg-btn"><span>Background</span><strong id="m-bg-val">eyes</strong></button>
                         <button type="button" class="mm-ctrl" id="m-music-btn"><span>Ambient Music</span><strong id="m-music-val">off</strong></button>
                         <button type="button" class="mm-ctrl" id="m-invert-btn"><span>Theme</span><strong id="m-invert-val">dark</strong></button>
+                        <button type="button" class="mm-ctrl" id="m-xray-btn"><span>Blueprint X-Ray</span><strong id="m-xray-val">off</strong></button>
                     </div>
                     <div class="mm-accent-row">
                         <span class="mono muted">Accent</span>
@@ -332,7 +334,7 @@
                     <button type="button" data-open-contact>[contact]</button>
                     <button type="button" data-copy="avinashsangisetti@gmail.com">[copy email]</button>
                 </div>
-                <span class="muted foot-keys">[space] map · [←↑→↓] pan · [b] bg · [m] music</span>
+                <span class="muted foot-keys">[space] map · [←↑→↓] pan · [b] bg · [m] music · [x] xray</span>
             </footer>
 
         </div>
@@ -340,6 +342,6 @@
 
     <div class="toast mono" id="toast" role="status" aria-live="polite"></div>
 
-    <script type="module" src="js/main.js?v=13"></script>
+    <script type="module" src="js/main.js?v=14"></script>
 </body>
 </html>
